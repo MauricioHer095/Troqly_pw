@@ -652,6 +652,9 @@ function inicializarPanelAdmin() {
     /* -- Nuevo ------------------------------------- */
     // (v6) pestaña de apelaciones y abrir directo la pestaña que pide la URL (?tab=reportes, botón del toast)
     inicializarApelacionesAdmin();
+    /* -- Nuevo ------------------------------------- */
+    inicializarPruebasAvisos(); // (v9)
+    /* -- Fin nuevo --------------------------------- */
     const pestana = pestanaDesdeUrl();
     if (pestana) mostrarPestanaAdmin(pestana);
     /* -- Fin nuevo --------------------------------- */
@@ -1615,6 +1618,10 @@ function configurarPanelSegunRol(rol) {
     if (rol !== 'moderador') return;
     document.querySelector('[data-tab="usuarios"]')?.remove();
     document.getElementById('tab-usuarios')?.remove();
+    /* -- Nuevo ------------------------------------- */
+    document.querySelector('[data-tab="pruebas"]')?.remove(); // (v9) probar notificaciones: solo admin
+    document.getElementById('tab-pruebas')?.remove();
+    /* -- Fin nuevo --------------------------------- */
     const logo = document.querySelector('.admin-header .logo');
     if (logo) logo.textContent = 'Troqly | Panel de moderación';
     /* -- Nuevo ------------------------------------- */
@@ -2455,7 +2462,10 @@ function mostrarSiguienteAviso() {
     const url = urlAvisoSegura(ev.url);
 
     const el = document.createElement('div');
-    el.className = `aviso-emergente aviso-${tipo}`;
+    /* -- Nuevo ------------------------------------- */
+    // (v9) antes "aviso-${tipo}": chocaba con .aviso-revision y .aviso-moderacion, que ya existían para otras cajas
+    el.className = `aviso-emergente aviso-tipo-${tipo}`;
+    /* -- Fin nuevo --------------------------------- */
     el.setAttribute('role', 'status');
     el.innerHTML = `
         <span class="aviso-icono" aria-hidden="true">${categoria.icono}</span>
@@ -2945,5 +2955,94 @@ async function guardarMiArticulo(e) {
         alert('Error al conectar con el servidor');
     }
     boton.disabled = false;
+}
+/* -- Fin nuevo --------------------------------- */
+
+/* -- Nuevo ------------------------------------- */
+// ==========================================
+// (v9) PANEL ADMIN: PROBAR NOTIFICACIONES
+// Usa la misma cola que las notificaciones reales (encolarAviso), pero no toca la base:
+// solo se ven en este navegador.
+// ==========================================
+const MUESTRAS_AVISO = {
+    propuesta:  { mensaje: 'Ana López te propuso cambiar su "Calculadora científica" por tu "Libro de Cálculo".', accion: 'Ver propuesta', url: 'perfil.html' },
+    mensaje:    { mensaje: 'Carlos Ruiz te escribió: "¿Nos vemos mañana en la biblioteca?"', accion: 'Abrir chat', url: 'chat.html' },
+    trueque:    { mensaje: 'Ana López marcó el trueque como completado. ¡No olvides calificarla!', accion: 'Calificar', url: 'perfil.html' },
+    articulo:   { mensaje: 'Tu artículo "Mochila Jansport" fue aprobado y ya aparece en el inicio.', accion: 'Ver artículos', url: 'index.html' },
+    revision:   { mensaje: 'Hay un artículo nuevo esperando revisión: "Audífonos Sony".', accion: 'Revisar', url: 'admin.html?tab=articulos' },
+    reporte:    { mensaje: 'Un usuario reportó el artículo "Tenis Nike" por contenido engañoso.', accion: 'Ver reportes', url: 'admin.html?tab=reportes' },
+    moderacion: { mensaje: 'Recibiste una advertencia de moderación por lenguaje inapropiado en el chat.', accion: 'Ver detalle', url: 'chat.html' },
+    apelacion:  { mensaje: 'Carlos Ruiz apeló la baja de su artículo "Guitarra acústica".', accion: 'Ver apelaciones', url: 'admin.html?tab=apelaciones' }
+};
+const MAX_AVISOS_PRUEBA = 10; // por tipo
+
+function inicializarPruebasAvisos() {
+    const form = document.getElementById('form-pruebas-avisos');
+    const lista = document.getElementById('pruebas-lista-tipos');
+    if (!form || !lista) return;
+
+    lista.innerHTML = Object.entries(CATEGORIAS_AVISO).map(([tipo, cat]) => `
+        <div class="campo-check pruebas-tipo aviso-tipo-${tipo}">
+            <input type="checkbox" id="prueba-tipo-${tipo}" value="${tipo}" checked />
+            <label for="prueba-tipo-${tipo}"><span aria-hidden="true">${cat.icono}</span> ${escapeHtml(cat.etiqueta)}</label>
+        </div>`).join('');
+
+    const todos = document.getElementById('prueba-todos');
+    const casillas = () => [...lista.querySelectorAll('input[type="checkbox"]')];
+    const cantidad = document.getElementById('prueba-cantidad');
+
+    const actualizarResumen = () => {
+        const marcadas = casillas().filter(c => c.checked).length;
+        todos.checked = marcadas === casillas().length;
+        todos.indeterminate = marcadas > 0 && !todos.checked;
+        const n = Math.min(Math.max(parseInt(cantidad.value, 10) || 0, 0), MAX_AVISOS_PRUEBA);
+        const total = marcadas * n;
+        document.getElementById('pruebas-resumen').textContent = total
+            ? `Se van a lanzar ${total} ${total === 1 ? 'notificación' : 'notificaciones'} (${marcadas} ${marcadas === 1 ? 'tipo' : 'tipos'} × ${n}). Salen una por una; cada una dura ${DURACION_AVISO_MS / 1000} s o hasta que la cierres.`
+            : 'Elige al menos un tipo y una cantidad.';
+    };
+
+    todos.addEventListener('change', () => {
+        casillas().forEach(c => { c.checked = todos.checked; });
+        actualizarResumen();
+    });
+    lista.addEventListener('change', actualizarResumen);
+    cantidad.addEventListener('input', actualizarResumen);
+    actualizarResumen();
+
+    form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const tipos = casillas().filter(c => c.checked).map(c => c.value);
+        const n = parseInt(cantidad.value, 10);
+        if (!tipos.length || !(n >= 1 && n <= MAX_AVISOS_PRUEBA)) {
+            document.getElementById('pruebas-resumen').textContent = `Elige al menos un tipo y una cantidad entre 1 y ${MAX_AVISOS_PRUEBA}.`;
+            return;
+        }
+        const conAccion = document.getElementById('prueba-accion').checked;
+        const lote = [];
+        tipos.forEach(tipo => {
+            for (let i = 1; i <= n; i++) {
+                const muestra = MUESTRAS_AVISO[tipo] || { mensaje: 'Notificación de prueba.' };
+                lote.push({
+                    tipo,
+                    mensaje: n > 1 ? `${muestra.mensaje} (prueba ${i} de ${n})` : muestra.mensaje,
+                    accion: conAccion ? muestra.accion : null,
+                    url: conAccion ? muestra.url : null
+                });
+            }
+        });
+        if (document.getElementById('prueba-mezclar').checked) {
+            for (let i = lote.length - 1; i > 0; i--) { // Fisher-Yates
+                const j = Math.floor(Math.random() * (i + 1));
+                [lote[i], lote[j]] = [lote[j], lote[i]];
+            }
+        }
+        lote.forEach(encolarAviso);
+    });
+
+    document.getElementById('btn-vaciar-avisos').addEventListener('click', () => {
+        avisos.cola.length = 0;
+        if (avisos.actual) cerrarAviso(avisos.actual);
+    });
 }
 /* -- Fin nuevo --------------------------------- */

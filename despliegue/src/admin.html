@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Panel de Administración - Troqly</title>
     <!-- (v5) ?v=5 obliga al navegador a bajar la versión nueva (cámbialo al editar CSS/JS) -->
-    <link rel="stylesheet" href="style.css?v=8">
+    <link rel="stylesheet" href="style.css?v=9">
 </head>
 <body>
     <!-- -- Nuevo ------------------------------------- -->
@@ -48,6 +48,10 @@
             <button type="button" class="tab-btn" data-tab="apelaciones" role="tab" aria-selected="false">
                 Apelaciones <span id="contador-apelaciones" class="contador is-hidden" title="Apelaciones pendientes">0</span>
             </button>
+            <!-- -- Fin nuevo --------------------------------- -->
+            <!-- -- Nuevo ------------------------------------- -->
+            <!-- (v9) Pestaña solo para el admin: lanza notificaciones de prueba -->
+            <button type="button" class="tab-btn" data-tab="pruebas" role="tab" aria-selected="false">Probar notificaciones</button>
             <!-- -- Fin nuevo --------------------------------- -->
         </div>
 
@@ -171,6 +175,50 @@
         </section>
         <!-- -- Fin nuevo --------------------------------- -->
 
+        <!-- -- Nuevo ------------------------------------- -->
+        <!-- (v9) Probar notificaciones: solo se ven en este navegador, no se guardan ni le llegan a nadie más -->
+        <section id="tab-pruebas" class="tab-panel is-hidden">
+            <div class="panel-encabezado">
+                <h2>Probar notificaciones</h2>
+            </div>
+            <p class="pruebas-nota">Las notificaciones de prueba solo aparecen en tu pantalla. No se guardan en la base ni les llegan a otros usuarios.</p>
+
+            <form id="form-pruebas-avisos" class="pruebas-avisos">
+                <fieldset class="pruebas-tipos">
+                    <legend>Tipos</legend>
+                    <div class="campo-check pruebas-todos">
+                        <input type="checkbox" id="prueba-todos" checked />
+                        <label for="prueba-todos">Todos los tipos</label>
+                    </div>
+                    <!-- Las casillas de cada tipo se generan desde CATEGORIAS_AVISO (app.js) -->
+                    <div id="pruebas-lista-tipos" class="pruebas-lista-tipos"></div>
+                </fieldset>
+
+                <div class="pruebas-opciones">
+                    <div>
+                        <label for="prueba-cantidad">Cantidad por tipo</label>
+                        <input type="number" id="prueba-cantidad" min="1" max="10" value="1" required />
+                    </div>
+                    <div class="campo-check">
+                        <input type="checkbox" id="prueba-accion" checked />
+                        <label for="prueba-accion">Con botón de acción</label>
+                    </div>
+                    <div class="campo-check">
+                        <input type="checkbox" id="prueba-mezclar" />
+                        <label for="prueba-mezclar">Mezclar el orden</label>
+                    </div>
+                </div>
+
+                <p id="pruebas-resumen" class="pruebas-resumen" aria-live="polite"></p>
+
+                <div class="pruebas-botones">
+                    <button type="submit" class="btn btn-primary btn-sm">Lanzar notificaciones</button>
+                    <button type="button" id="btn-vaciar-avisos" class="btn btn-outline btn-sm">Quitar todas</button>
+                </div>
+            </form>
+        </section>
+        <!-- -- Fin nuevo --------------------------------- -->
+
         <!-- Diálogo: editar usuario -->
         <dialog id="dialogo-usuario" class="dialogo">
             <form id="form-editar-usuario">
@@ -281,6 +329,6 @@
         <p>Troqly &copy; Panel Administrativo Restringido - MySQL & PHP Core Integration</p>
     </footer>
 
-    <script src="app.js?v=8"></script>
+    <script src="app.js?v=9"></script>
 </body>
 </html>

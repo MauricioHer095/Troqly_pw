@@ -998,15 +998,18 @@ input.is-valid:not([type="checkbox"]) { border: 2px solid #22c55e; background-co
 .aviso-emergente.is-pausado .aviso-barra span { opacity: 0.55; }
 
 /* Color por categoría */
-.aviso-propuesta  { --aviso-color: var(--verde); }
-.aviso-mensaje    { --aviso-color: var(--azul); }
-.aviso-trueque    { --aviso-color: var(--verde-oscuro); }
-.aviso-articulo   { --aviso-color: var(--verde); }
-.aviso-revision   { --aviso-color: var(--ambar); }
-.aviso-reporte    { --aviso-color: var(--rojo); }
-.aviso-moderacion { --aviso-color: var(--rojo-oscuro); }
-.aviso-apelacion  { --aviso-color: var(--morado); }
-.aviso-general    { --aviso-color: var(--gris-suave); }
+/* -- Nuevo ------------------------------------- */
+/* (v9) "aviso-tipo-*": antes eran .aviso-revision/.aviso-moderacion y heredaban estilos de otras cajas */
+.aviso-tipo-propuesta  { --aviso-color: var(--verde); }
+.aviso-tipo-mensaje    { --aviso-color: var(--azul); }
+.aviso-tipo-trueque    { --aviso-color: var(--verde-oscuro); }
+.aviso-tipo-articulo   { --aviso-color: var(--verde); }
+.aviso-tipo-revision   { --aviso-color: var(--ambar); }
+.aviso-tipo-reporte    { --aviso-color: var(--rojo); }
+.aviso-tipo-moderacion { --aviso-color: var(--rojo-oscuro); }
+.aviso-tipo-apelacion  { --aviso-color: var(--morado); }
+.aviso-tipo-general    { --aviso-color: var(--gris-suave); }
+/* -- Fin nuevo --------------------------------- */
 
 /* ==========================================================================
    19. v6: APELACIONES
@@ -1082,4 +1085,26 @@ input.is-valid:not([type="checkbox"]) { border: 2px solid #22c55e; background-co
 /* -- Nuevo ------------------------------------- */
 /* (v7) Botón "Editar" en "Mis artículos" */
 .item-articulo-acciones { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; justify-content: flex-end; }
+/* -- Fin nuevo --------------------------------- */
+
+/* -- Nuevo ------------------------------------- */
+/* ==========================================================================
+   v9: PANEL ADMIN · PROBAR NOTIFICACIONES
+   ========================================================================== */
+.pruebas-nota { font-size: 0.88rem; color: var(--gris-texto); margin: 0 0 1.25rem; max-width: 60ch; }
+.pruebas-avisos {
+    background: var(--blanco); border: 1px solid var(--borde); border-radius: var(--radio-lg);
+    padding: 1.25rem; display: grid; gap: 1.25rem; max-width: 760px;
+}
+.pruebas-tipos { border: 0; padding: 0; margin: 0; min-width: 0; }
+.pruebas-tipos legend { font-weight: 700; font-size: 0.9rem; margin-bottom: 0.5rem; padding: 0; }
+.pruebas-todos { padding-bottom: 0.6rem; margin-bottom: 0.6rem; border-bottom: 1px solid var(--borde); }
+.pruebas-lista-tipos { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 0.5rem 1rem; }
+.pruebas-tipo label { display: inline-flex; align-items: center; gap: 0.4rem; font-weight: 500; }
+.pruebas-tipo input[type="checkbox"] { accent-color: var(--aviso-color); }
+.pruebas-opciones { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.75rem 1.5rem; }
+.pruebas-opciones input[type="number"] { width: 7rem; margin-bottom: 0; }
+.pruebas-opciones .campo-check { padding-bottom: 0.55rem; }
+.pruebas-resumen { font-size: 0.85rem; color: var(--gris-texto); margin: 0; }
+.pruebas-botones { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 /* -- Fin nuevo --------------------------------- */

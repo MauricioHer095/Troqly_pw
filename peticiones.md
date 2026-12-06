@@ -131,3 +131,8 @@ Nuevo 30 de Noviembre
 <!-- -- Nuevo ------------------------------------- -->
 - **Notificaciones sin franja lateral** (6 de diciembre): se quitó la línea de color de la izquierda de las notificaciones emergentes; el color de cada tipo solo queda en la barra que marca el tiempo restante. Versión de CSS/JS subida a `?v=8`.
 <!-- -- Fin nuevo --------------------------------- -->
+
+<!-- -- Nuevo ------------------------------------- -->
+- **Probar notificaciones en el panel de admin** (6 de diciembre, v9): pestaña nueva, solo para el admin. Se eligen los tipos (o todos), la cantidad por tipo (1 a 10), si llevan botón de acción y si salen en orden mezclado. Usan la misma cola que las notificaciones reales, pero solo se ven en ese navegador: no se guardan en la base. El botón "Quitar todas" vacía la cola.
+- Arreglo: las notificaciones de tipo *Revisión* y *Moderación* usaban las clases `.aviso-revision` y `.aviso-moderacion`, que ya existían para otras cajas y les pasaban estilos de más. Ahora las clases son `aviso-tipo-*`. CSS/JS a `?v=9`.
+<!-- -- Fin nuevo --------------------------------- -->
