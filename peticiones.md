@@ -127,3 +127,7 @@ Nuevo 30 de Noviembre
 - Respaldo de antes de estos cambios: `_respaldo_2026-12-06/`.
 <!-- -- Fin nuevo --------------------------------- -->
 
+
+<!-- -- Nuevo ------------------------------------- -->
+- **Notificaciones sin franja lateral** (6 de diciembre): se quitó la línea de color de la izquierda de las notificaciones emergentes; el color de cada tipo solo queda en la barra que marca el tiempo restante. Versión de CSS/JS subida a `?v=8`.
+<!-- -- Fin nuevo --------------------------------- -->

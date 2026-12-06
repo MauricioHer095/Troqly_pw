@@ -968,7 +968,10 @@ input.is-valid:not([type="checkbox"]) { border: 2px solid #22c55e; background-co
     position: relative; overflow: hidden; pointer-events: auto;
     display: grid; grid-template-columns: auto 1fr auto; gap: 0.75rem; align-items: start;
     background: var(--blanco); color: var(--texto); border: 1px solid var(--borde);
-    border-left: 4px solid var(--aviso-color); border-radius: var(--radio-lg);
+    border-radius: var(--radio-lg);
+    /* -- Nuevo ------------------------------------- */
+    /* v8: sin franja de color a la izquierda; el color solo queda en la barra de tiempo */
+    /* -- Fin nuevo --------------------------------- */
     padding: 0.85rem 0.75rem 1.05rem 0.9rem; box-shadow: var(--sombra-dialogo);
     /* Entra deslizándose desde el borde superior y sale hacia arriba */
     transform: translateY(calc(-100% - 1.5rem)); opacity: 0;
