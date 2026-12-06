@@ -1,0 +1,8 @@
+# -- Nuevo -------------------------------------
+# (v8) Esta carpeta ahora también es un repositorio de Git (GitHub → Render).
+# En XAMPP se bloquea la carpeta .git y los archivos que no son de la página.
+RedirectMatch 404 /\.git
+<FilesMatch "^\.|\.(sql|md|ya?ml|bat|sh|ini|log)$|^Dockerfile$">
+    Require all denied
+</FilesMatch>
+# -- Fin nuevo ---------------------------------

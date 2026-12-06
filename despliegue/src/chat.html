@@ -1,0 +1,187 @@
+<!doctype html>
+<!-- -- Nuevo ------------------------------------- -->
+<!-- Archivo nuevo completo (v3): chat de trueques. Cada propuesta es una conversación. -->
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Chats - Troqly</title>
+    <!-- (v5) ?v=5 obliga al navegador a bajar la versión nueva (cámbialo al editar CSS/JS) -->
+    <link rel="stylesheet" href="style.css?v=7" />
+  </head>
+  <body data-requiere-sesion="true">
+    <header class="site-header">
+      <nav class="navbar">
+        <span class="logo">Troqly</span>
+        <ul class="nav-links">
+          <li><a href="index.html">Inicio</a></li>
+        </ul>
+        <div class="nav-actions">
+          <!-- comprobarSesion() llena esta zona con el saludo y los botones -->
+        </div>
+      </nav>
+    </header>
+
+    <main id="chat-page" class="chat-page">
+      <!-- Lista de conversaciones -->
+      <aside class="chat-lista" aria-label="Conversaciones">
+        <h1 class="chat-lista-titulo">Chats</h1>
+        <ul id="lista-chats" class="chat-items">
+          <li class="lista-vacia">Cargando…</li>
+        </ul>
+      </aside>
+
+      <!-- Conversación abierta -->
+      <section class="chat-panel" aria-live="polite">
+        <div id="chat-vacio" class="chat-vacio">Elige una conversación para ver los mensajes.</div>
+
+        <div id="chat-contenido" class="chat-contenido is-hidden">
+          <header class="chat-cabecera">
+            <button type="button" id="btn-volver-lista" class="chat-volver" aria-label="Volver a la lista">&larr;</button>
+            <div class="chat-persona">
+              <strong id="chat-otro"></strong>
+              <small id="chat-otro-cal"></small>
+            </div>
+            <span id="chat-estado" class="badge"></span>
+          </header>
+
+          <div class="chat-trueque">
+            <div id="chat-articulo-suyo" class="chat-articulo"></div>
+            <span class="chat-flecha" aria-hidden="true">&#8644;</span>
+            <div id="chat-articulo-mio" class="chat-articulo"></div>
+          </div>
+
+          <div id="chat-aviso" class="chat-aviso is-hidden"></div>
+          <div id="chat-contacto" class="propuesta-contacto chat-contacto is-hidden"></div>
+
+          <div id="chat-mensajes" class="chat-mensajes"></div>
+
+          <div class="chat-acciones">
+            <button type="button" id="btn-cancelar-trueque" class="btn btn-outline btn-sm">Cancelar trueque</button>
+            <button type="button" id="btn-concretar-trueque" class="btn btn-primary btn-sm">Concretar trueque</button>
+            <button type="button" id="btn-finalizar-trueque" class="btn btn-primary btn-sm" disabled>Finalizar trueque</button>
+            <button type="button" id="btn-calificar" class="btn btn-outline btn-sm is-hidden">&#9733; Calificar trueque</button>
+            <button type="button" id="btn-reportar" class="link-reportar">Reportar</button>
+          </div>
+
+          <form id="form-mensaje" class="chat-form">
+            <label for="chat-texto" class="sr-only">Mensaje</label>
+            <textarea id="chat-texto" rows="1" maxlength="1000" placeholder="Escribe un mensaje… (Enter para enviar)"></textarea>
+            <button type="submit" class="btn btn-primary btn-sm">Enviar</button>
+          </form>
+        </div>
+
+        <!-- -- Nuevo ------------------------------------- -->
+        <!-- (v5) Chat de moderación: avisos "no responder" (solo lectura) -->
+        <div id="chat-moderacion" class="chat-contenido is-hidden">
+          <header class="chat-cabecera">
+            <button type="button" class="chat-volver" aria-label="Volver a la lista">&larr;</button>
+            <div class="chat-persona">
+              <strong>Moderación de Troqly</strong>
+              <small>Mensajes automáticos · no se pueden responder</small>
+            </div>
+            <span id="moderacion-conteo" class="badge badge-rechazado"></span>
+          </header>
+          <div class="chat-aviso">Al acumular 3 advertencias la cuenta se elimina para siempre y su correo no puede volver a registrarse.</div>
+          <!-- -- Nuevo ------------------------------------- -->
+          <!-- (v6) advertencias del usuario con el botón "Apelar" -->
+          <details id="moderacion-sanciones" class="mis-sanciones is-hidden" open>
+            <summary>Tus advertencias <span id="sanciones-resumen"></span></summary>
+            <ul id="lista-sanciones" class="lista-sanciones"></ul>
+          </details>
+          <!-- -- Fin nuevo --------------------------------- -->
+          <div id="moderacion-mensajes" class="chat-mensajes"></div>
+          <p class="chat-solo-lectura">🔒 Este chat es de solo lectura.</p>
+        </div>
+        <!-- -- Fin nuevo --------------------------------- -->
+      </section>
+    </main>
+
+    <!-- -- Nuevo ------------------------------------- -->
+    <!-- (v6) Diálogo: apelar una advertencia (justificación + evidencia opcional) -->
+    <dialog id="dialogo-apelar" class="dialogo">
+      <form id="form-apelar">
+        <h2>Apelar advertencia</h2>
+        <input type="hidden" id="apelar-id" />
+        <p id="apelar-detalle" class="perfil-ayuda"></p>
+        <blockquote id="apelar-mensaje-original" class="apelar-cita"></blockquote>
+        <label for="apelar-justificacion">¿Por qué crees que la sanción no es justa?</label>
+        <textarea id="apelar-justificacion" rows="5" required minlength="20" maxlength="1500"
+                  placeholder="Explica lo que pasó. Un administrador o moderador revisará tu caso."></textarea>
+        <small id="apelar-contador" class="perfil-ayuda"></small>
+        <label for="apelar-evidencia">Evidencia (opcional): captura o foto, máx. 5 MB</label>
+        <input type="file" id="apelar-evidencia" accept="image/jpeg,image/png,image/webp,image/gif" />
+        <p class="perfil-ayuda">Solo puedes apelar una vez cada advertencia. Mientras se revisa, el reporte queda «En apelación».</p>
+        <div class="dialogo-acciones">
+          <button type="button" class="btn btn-outline btn-sm" data-cerrar-dialogo>Cancelar</button>
+          <button type="submit" class="btn btn-primary btn-sm">Enviar apelación</button>
+        </div>
+      </form>
+    </dialog>
+    <!-- -- Fin nuevo --------------------------------- -->
+
+    <!-- Confirmar cancelar / concretar -->
+    <dialog id="dialogo-confirmar" class="dialogo">
+      <h2 id="confirmar-titulo"></h2>
+      <p id="confirmar-texto" class="perfil-ayuda"></p>
+      <div class="dialogo-acciones">
+        <button type="button" class="btn btn-outline btn-sm" data-cerrar-dialogo>Volver</button>
+        <button type="button" id="btn-confirmar-accion" class="btn btn-primary btn-sm"></button>
+      </div>
+    </dialog>
+
+    <!-- Finalizar trueque -->
+    <dialog id="dialogo-finalizar" class="dialogo">
+      <h2>¿Das por finalizado el trueque?</h2>
+      <p class="perfil-ayuda">
+        Confirma solo si el intercambio ya se hizo y todo salió bien. Los dos artículos quedarán como
+        <strong>no disponibles</strong> y dejarán de mostrarse en el inicio. Esta acción no se puede deshacer.
+      </p>
+      <div class="dialogo-acciones dialogo-acciones-columna">
+        <button type="button" id="btn-confirmar-finalizar" class="btn btn-primary">Sí, el trueque se realizó con éxito</button>
+        <button type="button" class="btn btn-outline" data-cerrar-dialogo>Todavía no</button>
+      </div>
+    </dialog>
+
+    <!-- Calificación de 5 estrellas -->
+    <dialog id="dialogo-calificar" class="dialogo">
+      <form id="form-calificar">
+        <h2>¿Cómo te fue con <span id="calificar-a"></span>?</h2>
+        <p class="perfil-ayuda">Tu calificación ayuda a que la comunidad sea más confiable.</p>
+        <fieldset id="calificar-estrellas" class="estrellas">
+          <legend class="sr-only">Calificación</legend>
+          <input type="radio" id="estrella-5" name="estrellas" value="5" /><label for="estrella-5" title="5 estrellas">&#9733;</label>
+          <input type="radio" id="estrella-4" name="estrellas" value="4" /><label for="estrella-4" title="4 estrellas">&#9733;</label>
+          <input type="radio" id="estrella-3" name="estrellas" value="3" /><label for="estrella-3" title="3 estrellas">&#9733;</label>
+          <input type="radio" id="estrella-2" name="estrellas" value="2" /><label for="estrella-2" title="2 estrellas">&#9733;</label>
+          <input type="radio" id="estrella-1" name="estrellas" value="1" /><label for="estrella-1" title="1 estrella">&#9733;</label>
+        </fieldset>
+        <p id="estrellas-texto" class="estrellas-texto">Elige de 1 a 5 estrellas</p>
+        <label for="calificar-comentario">Reseña (opcional)</label>
+        <textarea id="calificar-comentario" rows="3" maxlength="500" placeholder="¿Cómo fue el intercambio?"></textarea>
+        <div class="dialogo-acciones">
+          <button type="button" class="btn btn-outline btn-sm" data-cerrar-dialogo>Ahora no</button>
+          <button type="submit" class="btn btn-primary btn-sm">Enviar calificación</button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- Reportar -->
+    <dialog id="dialogo-reportar" class="dialogo">
+      <form id="form-reportar">
+        <h2>Reportar a <span id="reportar-a"></span></h2>
+        <p class="perfil-ayuda">Un administrador o moderador revisará tu reporte.</p>
+        <div id="reportar-motivos" class="lista-opciones"></div>
+        <label for="reportar-descripcion">Cuéntanos qué pasó</label>
+        <textarea id="reportar-descripcion" rows="4" maxlength="1000" placeholder="Obligatorio si eliges «Otro motivo»"></textarea>
+        <div class="dialogo-acciones">
+          <button type="button" class="btn btn-outline btn-sm" data-cerrar-dialogo>Cancelar</button>
+          <button type="submit" class="btn btn-danger btn-sm">Enviar reporte</button>
+        </div>
+      </form>
+    </dialog>
+
+    <script src="app.js?v=7"></script>
+  </body>
+</html>
+<!-- -- Fin nuevo --------------------------------- -->

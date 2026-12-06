@@ -1,0 +1,90 @@
+<!doctype html>
+<!-- -- Nuevo ------------------------------------- -->
+<!-- Archivo nuevo completo: proponer un trueque (se llega desde el botón "Me interesa") -->
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Proponer trueque - Troqly</title>
+    <!-- (v5) ?v=5 obliga al navegador a bajar la versión nueva (cámbialo al editar CSS/JS) -->
+    <link rel="stylesheet" href="style.css?v=7" />
+  </head>
+  <body data-requiere-sesion="true">
+    <header class="site-header">
+      <nav class="navbar">
+        <span class="logo">Troqly</span>
+        <ul class="nav-links">
+          <li><a href="index.html">Inicio</a></li>
+        </ul>
+        <div class="nav-actions">
+          <!-- comprobarSesion() llena esta zona con el saludo y los botones -->
+        </div>
+      </nav>
+    </header>
+
+    <main id="proponer-page" class="perfil-page">
+      <a href="index.html" class="link-volver">&larr; Volver a los artículos</a>
+      <h1 class="proponer-titulo">Proponer trueque</h1>
+
+      <!-- Mensaje cuando el artículo no existe, es tuyo o ya se intercambió -->
+      <div id="proponer-aviso" class="perfil-card proponer-aviso is-hidden"></div>
+
+      <div id="proponer-contenido" class="proponer-grid is-hidden">
+        <!-- Lo que me interesa -->
+        <section class="perfil-card">
+          <span class="proponer-etiqueta">Te interesa</span>
+          <div class="trueque-articulo trueque-articulo-destino">
+            <div id="destino-categoria" class="trueque-categoria"></div>
+            <div>
+              <h2 id="destino-titulo"></h2>
+              <p id="destino-descripcion" class="perfil-ayuda"></p>
+              <small id="destino-autor" class="trueque-autor"></small>
+            </div>
+          </div>
+          <!-- -- Nuevo ------------------------------------- -->
+          <!-- (v3) Miniaturas de las imágenes del artículo -->
+          <div id="destino-galeria" class="galeria is-hidden"></div>
+          <!-- -- Fin nuevo --------------------------------- -->
+          <div class="trueque-flecha" aria-hidden="true">&#8645;</div>
+          <span class="proponer-etiqueta">Tú ofreces</span>
+          <div id="resumen-ofrecido" class="trueque-ofrecido-vacio">Elige uno de tus artículos &rarr;</div>
+        </section>
+
+        <!-- Elegir mi artículo -->
+        <section class="perfil-card">
+          <h2>¿Qué ofreces a cambio?</h2>
+
+          <!-- Si no tengo artículos disponibles -->
+          <div id="sin-articulos" class="sin-articulos is-hidden">
+            <p class="sin-articulos-titulo">Todavía no tienes artículos para ofrecer</p>
+            <p id="sin-articulos-detalle" class="perfil-ayuda">
+              Para proponer un trueque necesitas tener al menos un artículo publicado.
+            </p>
+            <a href="publicar.html" class="btn btn-primary">+ Publicar un artículo</a>
+          </div>
+
+          <form id="form-proponer" class="is-hidden">
+            <p class="perfil-ayuda">Solo aparecen tus artículos aprobados que siguen disponibles.</p>
+            <div id="lista-ofrecibles" class="lista-ofrecibles" role="radiogroup" aria-label="Tus artículos">
+              <!-- Carga dinámica -->
+            </div>
+
+            <label for="proponer-mensaje">Mensaje para el otro usuario (opcional)</label>
+            <textarea id="proponer-mensaje" rows="3" maxlength="500"
+                      placeholder="Ej. Está en buen estado, podemos vernos en el centro."></textarea>
+            <small id="contador-mensaje" class="contador-caracteres">0 / 500</small>
+
+            <button type="submit" id="btn-enviar-propuesta" class="btn btn-primary btn-full" disabled>Enviar propuesta</button>
+          </form>
+        </section>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <p>Troqly — plataforma de trueque digital</p>
+    </footer>
+
+    <script src="app.js?v=7"></script>
+  </body>
+</html>
+<!-- -- Fin nuevo --------------------------------- -->

@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panel de Administración - Troqly</title>
+    <!-- (v5) ?v=5 obliga al navegador a bajar la versión nueva (cámbialo al editar CSS/JS) -->
+    <link rel="stylesheet" href="style.css?v=7">
+</head>
+<body>
+    <!-- -- Nuevo ------------------------------------- -->
+    <!-- admin-header: el encabezado se queda fijo arriba al hacer scroll, para que los botones no desaparezcan -->
+    <header class="site-header admin-header">
+    <!-- -- Fin nuevo --------------------------------- -->
+        <nav class="navbar">
+            <span class="logo">Troqly | Admin Panel</span>
+            <!-- -- Nuevo ------------------------------------- -->
+            <a href="index.html" class="btn btn-primary btn-sm btn-volver-inicio" aria-label="Volver al inicio">&larr;<span class="texto-volver"> Volver</span><span class="solo-escritorio"> al inicio</span></a> <!-- (v5) en celular: "← Volver"; muy angosto: "←" -->
+            <!-- -- Fin nuevo --------------------------------- -->
+            <div class="nav-actions">
+                <span id="admin-saludo" class="saludo">Cargando datos...</span>
+                <!-- -- Nuevo ------------------------------------- -->
+                <a href="chat.html" class="btn btn-outline btn-sm">Chats</a> <!-- (v3) -->
+                <a href="perfil.html" class="btn btn-outline btn-sm">Mi perfil</a>
+                <!-- -- Fin nuevo --------------------------------- -->
+                <!-- -- Nuevo ------------------------------------- -->
+                <!-- Se quitó "Ver Sitio Principal": lo reemplaza "Volver al inicio", junto al logo -->
+                <!-- -- Fin nuevo --------------------------------- -->
+                <button id="btn-logout-admin" class="btn btn-danger btn-sm">Cerrar Sesión</button>
+            </div>
+        </nav>
+    </header>
+
+    <main class="destacados">
+        <!-- -- Nuevo ------------------------------------- -->
+        <!-- Pestañas del panel: Usuarios / Artículos -->
+        <div class="admin-tabs" role="tablist">
+            <button type="button" class="tab-btn is-active" data-tab="usuarios" role="tab" aria-selected="true">Usuarios</button>
+            <button type="button" class="tab-btn" data-tab="articulos" role="tab" aria-selected="false">
+                Artículos <span id="contador-pendientes" class="contador is-hidden" title="Pendientes de revisión">0</span>
+            </button>
+            <!-- -- Nuevo ------------------------------------- -->
+            <button type="button" class="tab-btn" data-tab="reportes" role="tab" aria-selected="false">
+                Reportes <span id="contador-reportes" class="contador is-hidden" title="Reportes pendientes">0</span>
+            </button>
+            <!-- -- Fin nuevo --------------------------------- -->
+            <!-- -- Nuevo ------------------------------------- -->
+            <button type="button" class="tab-btn" data-tab="apelaciones" role="tab" aria-selected="false">
+                Apelaciones <span id="contador-apelaciones" class="contador is-hidden" title="Apelaciones pendientes">0</span>
+            </button>
+            <!-- -- Fin nuevo --------------------------------- -->
+        </div>
+
+        <section id="tab-usuarios" class="tab-panel">
+        <!-- -- Fin nuevo --------------------------------- -->
+        <div class="panel-encabezado"> <!-- (v4) antes tenía estilos en línea -->
+            <h2>Gestión de Cuentas de Usuario (Base de Datos MySQL)</h2>
+            <button id="btn-refrescar" class="btn btn-primary btn-sm">Actualizar Lista</button>
+        </div>
+
+        <div class="admin-table-container">
+            <table class="admin-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Nombre Completo</th>
+                        <th>Correo Electrónico</th>
+                        <th>Teléfono</th>
+                        <th>Fecha Nacimiento</th>
+                        <th>Rol Actual</th>
+                        <th>Acciones (PUT / DELETE)</th>
+                    </tr>
+                </thead>
+                <tbody id="tabla-usuarios-body">
+                    <!-- Filas dinámicas inyectadas por JS -->
+                </tbody>
+            </table>
+        </div>
+        <!-- -- Nuevo ------------------------------------- -->
+        </section>
+
+        <!-- Pestaña de artículos: cola de revisión y gestión -->
+        <section id="tab-articulos" class="tab-panel is-hidden">
+            <div class="panel-encabezado">
+                <h2>Gestión de Artículos</h2>
+                <div class="panel-controles">
+                    <label for="filtro-articulos" class="label-inline">Mostrar</label>
+                    <select id="filtro-articulos">
+                        <option value="pendiente" selected>Cola de pendientes</option>
+                        <option value="aprobado">Aprobados</option>
+                        <option value="rechazado">Desechados</option>
+                        <option value="todos">Todos</option>
+                    </select>
+                    <button type="button" id="btn-refrescar-articulos" class="btn btn-primary btn-sm">Actualizar</button>
+                </div>
+            </div>
+
+            <div class="admin-table-container">
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Artículo</th>
+                            <th>Autor</th>
+                            <th>Categoría</th>
+                            <th>Enviado</th>
+                            <th>Revisión</th>
+                            <th>Revisado por</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tabla-articulos-body">
+                        <!-- Filas dinámicas inyectadas por JS -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- -- Nuevo ------------------------------------- -->
+        <!-- (v3) Reportes que hacen los usuarios desde el chat (admin y moderador) -->
+        <section id="tab-reportes" class="tab-panel is-hidden">
+            <div class="panel-encabezado">
+                <h2>Reportes de usuarios</h2>
+                <div class="panel-controles">
+                    <label for="filtro-reportes" class="label-inline">Mostrar</label>
+                    <select id="filtro-reportes">
+                        <option value="pendiente" selected>Pendientes</option>
+                        <option value="en_apelacion">En apelación</option> <!-- (v6) -->
+                        <option value="revisado">Revisados</option>
+                        <option value="todos">Todos</option>
+                    </select>
+                    <button type="button" id="btn-refrescar-reportes" class="btn btn-primary btn-sm">Actualizar</button>
+                </div>
+            </div>
+            <div class="admin-table-container">
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th>Fecha</th>
+                            <th>Reportado por</th>
+                            <th>Usuario reportado</th>
+                            <th>Trueque</th>
+                            <th>Motivo</th>
+                            <th>Descripción</th>
+                            <th>Estado</th>
+                            <th>Acción</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tabla-reportes-body"></tbody>
+                </table>
+            </div>
+        </section>
+        <!-- -- Fin nuevo --------------------------------- -->
+
+        <!-- -- Nuevo ------------------------------------- -->
+        <!-- (v6) Apelaciones: separadas de los reportes activos; cada tarjeta trae el historial completo -->
+        <section id="tab-apelaciones" class="tab-panel is-hidden">
+            <div class="panel-encabezado">
+                <h2>Apelaciones</h2>
+                <div class="panel-controles">
+                    <label for="filtro-apelaciones" class="label-inline">Mostrar</label>
+                    <select id="filtro-apelaciones">
+                        <option value="pendiente" selected>Pendientes</option>
+                        <option value="resueltas">Resueltas</option>
+                        <option value="todas">Todas</option>
+                    </select>
+                    <button type="button" id="btn-refrescar-apelaciones" class="btn btn-primary btn-sm">Actualizar</button>
+                </div>
+            </div>
+            <div id="lista-apelaciones" class="lista-apelaciones"></div>
+        </section>
+        <!-- -- Fin nuevo --------------------------------- -->
+
+        <!-- Diálogo: editar usuario -->
+        <dialog id="dialogo-usuario" class="dialogo">
+            <form id="form-editar-usuario">
+                <h2>Editar usuario</h2>
+                <input type="hidden" id="editar-usr-id" />
+
+                <label for="editar-usr-nombre">Nombre completo</label>
+                <input type="text" id="editar-usr-nombre" required minlength="3" maxlength="80" />
+
+                <label for="editar-usr-email">Correo electrónico</label>
+                <input type="email" id="editar-usr-email" required />
+
+                <label for="editar-usr-telefono">Teléfono</label>
+                <input type="tel" id="editar-usr-telefono" pattern="^\d{10}$" maxlength="10" placeholder="10 dígitos" />
+
+                <label for="editar-usr-fecha">Fecha de nacimiento</label>
+                <input type="date" id="editar-usr-fecha" />
+
+                <label for="editar-usr-rol">Rol</label>
+                <select id="editar-usr-rol">
+                    <!-- -- Nuevo ------------------------------------- -->
+                    <!-- (v4) El admin solo asigna usuario o moderador; "admin" solo se muestra (bloqueado) al editar a otro admin -->
+                    <option value="user">Usuario</option>
+                    <option value="moderador">Moderador</option>
+                    <option value="admin" hidden disabled>Administrador</option>
+                    <!-- -- Fin nuevo --------------------------------- -->
+                </select>
+                <small id="editar-usr-rol-nota" class="perfil-ayuda is-hidden">El rol de un administrador no se puede cambiar desde el panel.</small> <!-- (v4) -->
+
+                <div class="dialogo-acciones">
+                    <button type="button" class="btn btn-outline btn-sm" data-cerrar-dialogo>Cancelar</button>
+                    <button type="submit" class="btn btn-primary btn-sm">Guardar cambios</button>
+                </div>
+            </form>
+        </dialog>
+
+        <!-- -- Nuevo ------------------------------------- -->
+        <!-- (v5) Diálogo: enviar advertencia desde un reporte -->
+        <dialog id="dialogo-advertencia" class="dialogo">
+            <form id="form-advertencia">
+                <h2>Advertir a <span id="advertencia-usuario"></span></h2>
+                <input type="hidden" id="advertencia-id" />
+                <p id="advertencia-conteo" class="perfil-ayuda"></p>
+                <p id="advertencia-final" class="chat-aviso aviso-expulsion is-hidden">
+                    ⚠ Es la 3.ª advertencia: la cuenta se expulsará para siempre y su correo (y los que haya usado antes) no podrá volver a registrarse.
+                </p>
+                <label for="advertencia-mensaje">Mensaje que recibirá en su chat (no podrá responder)</label>
+                <textarea id="advertencia-mensaje" rows="5" required minlength="10" maxlength="1000"></textarea>
+                <div class="dialogo-acciones">
+                    <button type="button" class="btn btn-outline btn-sm" data-cerrar-dialogo>Cancelar</button>
+                    <button type="submit" id="btn-enviar-advertencia" class="btn btn-danger btn-sm">Enviar advertencia</button>
+                </div>
+            </form>
+        </dialog>
+        <!-- -- Fin nuevo --------------------------------- -->
+
+        <!-- -- Nuevo ------------------------------------- -->
+        <!-- (v6) Diálogo: resolver una apelación (queda registrado quién y cuándo) -->
+        <dialog id="dialogo-resolver-apelacion" class="dialogo">
+            <form id="form-resolver-apelacion">
+                <h2 id="resolver-titulo">Resolver apelación</h2>
+                <input type="hidden" id="resolver-id" />
+                <input type="hidden" id="resolver-decision" />
+                <p id="resolver-explicacion" class="perfil-ayuda"></p>
+                <label for="resolver-respuesta">Comentario para el usuario (opcional)</label>
+                <textarea id="resolver-respuesta" rows="4" maxlength="1000" placeholder="Le llegará en su chat de moderación."></textarea>
+                <p class="perfil-ayuda">Se guardará tu nombre y la fecha y hora de esta decisión.</p>
+                <div class="dialogo-acciones">
+                    <button type="button" class="btn btn-outline btn-sm" data-cerrar-dialogo>Cancelar</button>
+                    <button type="submit" id="btn-confirmar-resolver" class="btn btn-primary btn-sm">Confirmar</button>
+                </div>
+            </form>
+        </dialog>
+        <!-- -- Fin nuevo --------------------------------- -->
+
+        <!-- Diálogo: editar artículo -->
+        <dialog id="dialogo-articulo" class="dialogo">
+            <form id="form-editar-articulo">
+                <h2>Editar artículo</h2>
+                <input type="hidden" id="editar-art-id" />
+
+                <label for="editar-art-titulo">Título</label>
+                <input type="text" id="editar-art-titulo" required minlength="3" maxlength="150" />
+
+                <label for="editar-art-categoria">Categoría</label>
+                <select id="editar-art-categoria"></select>
+
+                <label for="editar-art-descripcion">Descripción</label>
+                <textarea id="editar-art-descripcion" rows="5" required minlength="10" maxlength="2000"></textarea>
+
+                <label for="editar-art-estado">Estado del intercambio</label>
+                <select id="editar-art-estado">
+                    <option value="disponible">Disponible</option>
+                    <option value="en_proceso">En proceso de trueque</option> <!-- (v3) -->
+                    <option value="intercambiado">Intercambiado</option>
+                </select>
+
+                <div class="dialogo-acciones">
+                    <button type="button" class="btn btn-outline btn-sm" data-cerrar-dialogo>Cancelar</button>
+                    <button type="submit" class="btn btn-primary btn-sm">Guardar cambios</button>
+                </div>
+            </form>
+        </dialog>
+        <!-- -- Fin nuevo --------------------------------- -->
+    </main>
+
+    <footer class="site-footer">
+        <p>Troqly &copy; Panel Administrativo Restringido - MySQL & PHP Core Integration</p>
+    </footer>
+
+    <script src="app.js?v=7"></script>
+</body>
+</html>

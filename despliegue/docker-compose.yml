@@ -1,0 +1,76 @@
+# -- Nuevo -------------------------------------
+# Troqly en contenedores: nginx (web) -> php (PHP-FPM) -> db (MariaDB)
+# Uso: copia .env.example a .env, ajusta las contraseñas y ejecuta:  docker compose up -d --build
+name: troqly
+
+services:
+  nginx:
+    build:
+      context: ./docker/nginx
+    container_name: troqly_nginx
+    restart: unless-stopped
+    ports:
+      - "${APP_PORT:-80}:80"            # único puerto expuesto al host
+    volumes:
+      - ./src:/var/www/html:ro          # nginx solo lee los archivos estáticos
+      - uploads_data:/var/www/html/uploads:ro   # (v3) imágenes subidas
+    depends_on:
+      - php
+    networks:
+      - troqly_net
+
+  php:
+    build:
+      context: ./docker/php
+    container_name: troqly_php
+    restart: unless-stopped
+    environment:
+      # config.php lee estas variables con getenv()
+      DB_HOST: db
+      DB_NAME: ${DB_DATABASE}
+      DB_USER: ${DB_USER}
+      DB_PASS: ${DB_PASSWORD}
+      TZ: ${TZ:-America/Mexico_City}
+    volumes:
+      - ./src:/var/www/html
+      - uploads_data:/var/www/html/uploads      # (v3) PHP guarda aquí las imágenes
+    depends_on:
+      db:
+        condition: service_healthy      # no arranca hasta que MariaDB esté lista
+    networks:
+      - troqly_net
+
+  db:
+    image: mariadb:11.4
+    container_name: troqly_db
+    restart: unless-stopped
+    environment:
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+      MARIADB_DATABASE: ${DB_DATABASE}  # se crea al primer arranque y init.sql corre dentro de ella
+      MARIADB_USER: ${DB_USER}
+      MARIADB_PASSWORD: ${DB_PASSWORD}
+      TZ: ${TZ:-America/Mexico_City}
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+    volumes:
+      - db_data:/var/lib/mysql
+      - ./docker/db/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    networks:
+      - troqly_net
+    # Sin "ports": la base de datos solo es accesible dentro de troqly_net
+
+networks:
+  troqly_net:
+    driver: bridge
+
+volumes:
+  db_data:
+  uploads_data:   # (v3) imágenes de los artículos; sobrevive a docker compose down
+# -- Fin nuevo ---------------------------------

@@ -1,0 +1,5 @@
+# -- Nuevo -------------------------------------
+# Esta carpeta vive dentro de htdocs de XAMPP. Sin esta regla, Apache serviría
+# http://localhost/pw1/despliegue/.env (con las contraseñas). Se bloquea todo.
+Require all denied
+# -- Fin nuevo ---------------------------------

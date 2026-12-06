@@ -1,0 +1,107 @@
+<!doctype html>
+<!-- -- Nuevo ------------------------------------- -->
+<!-- Archivo nuevo completo: formulario para publicar un artículo (entra a la cola de revisión) -->
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Publicar artículo - Troqly</title>
+    <!-- (v5) ?v=5 obliga al navegador a bajar la versión nueva (cámbialo al editar CSS/JS) -->
+    <link rel="stylesheet" href="style.css?v=7" />
+  </head>
+  <body data-requiere-sesion="true">
+    <header class="site-header">
+      <nav class="navbar">
+        <span class="logo">Troqly</span>
+        <ul class="nav-links">
+          <li><a href="index.html">Inicio</a></li>
+        </ul>
+        <div class="nav-actions">
+          <!-- comprobarSesion() llena esta zona con el saludo y los botones -->
+        </div>
+      </nav>
+    </header>
+
+    <main>
+      <section class="auth-section">
+        <div class="auth-card auth-card-ancha">
+          <form id="form-publicar">
+            <h1>Publicar artículo</h1>
+
+            <p class="aviso-revision">
+              Tu artículo pasará a una cola de revisión. Un administrador debe aprobarlo
+              antes de que aparezca en el inicio. Puedes ver su estado en <a href="perfil.html" class="link-subrayado">Mi perfil</a>.
+            </p>
+
+            <fieldset>
+              <legend>Datos del artículo</legend>
+
+              <label for="publicar-titulo">Título</label>
+              <input type="text" id="publicar-titulo" required minlength="3" maxlength="150"
+                     placeholder="Ej. Bicicleta de montaña rodada 26" />
+
+              <label for="publicar-categoria">Categoría</label>
+              <select id="publicar-categoria" required></select>
+
+              <label for="publicar-descripcion">Descripción</label>
+              <textarea id="publicar-descripcion" rows="6" required minlength="10" maxlength="2000"
+                        placeholder="Describe el estado del artículo y qué te gustaría recibir a cambio."></textarea>
+              <small id="contador-descripcion" class="contador-caracteres">0 / 2000</small>
+            </fieldset>
+
+            <!-- -- Nuevo ------------------------------------- -->
+            <!-- Imágenes del artículo: 1 principal + varias secundarias, máximo 10 MB en total.
+                 Por ahora solo se previsualizan en el navegador; todavía NO se envían al servidor. -->
+            <fieldset class="imagenes-fieldset">
+              <legend>Imágenes</legend>
+
+              <!-- -- Nuevo ------------------------------------- -->
+              <!-- (v3) Las imágenes ya se suben al servidor junto con el artículo -->
+              <p class="perfil-ayuda">Sube una imagen principal y las secundarias que quieras (JPG, PNG, WEBP o GIF; máximo 10 MB en total).</p>
+              <!-- -- Fin nuevo --------------------------------- -->
+
+              <span class="imagenes-subtitulo">Imagen principal</span>
+              <div id="imagen-principal" class="imagen-principal">
+                <button type="button" id="btn-imagen-principal" class="imagen-principal-vacia">
+                  <span class="imagen-icono" aria-hidden="true">+</span>
+                  <span>Agregar imagen principal</span>
+                  <small>Es la que se verá en la tarjeta del artículo</small>
+                </button>
+              </div>
+              <input type="file" id="input-imagen-principal" accept="image/jpeg,image/png,image/webp,image/gif" hidden />
+
+              <span class="imagenes-subtitulo">Imágenes secundarias</span>
+              <div id="imagenes-secundarias" class="imagenes-secundarias">
+                <button type="button" id="btn-imagenes-secundarias" class="imagen-agregar">
+                  <span class="imagen-icono" aria-hidden="true">+</span>
+                  <span>Agregar</span>
+                </button>
+              </div>
+              <input type="file" id="input-imagenes-secundarias" accept="image/jpeg,image/png,image/webp,image/gif" multiple hidden />
+
+              <div class="imagenes-medidor" aria-live="polite">
+                <div class="medidor-barra"><div id="medidor-relleno" class="medidor-relleno"></div></div>
+                <small id="medidor-texto">0 MB de 10 MB</small>
+              </div>
+              <small id="imagenes-error" class="error-message is-hidden"></small>
+            </fieldset>
+            <!-- -- Fin nuevo --------------------------------- -->
+
+            <button type="submit" class="btn btn-primary btn-full">Enviar a revisión</button>
+
+            <p class="auth-link">
+              <a href="perfil.html">Volver a mi perfil</a>
+            </p>
+          </form>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <p>Troqly — plataforma de trueque digital</p>
+    </footer>
+
+    <script src="app.js?v=7"></script>
+  </body>
+</html>
+<!-- -- Fin nuevo --------------------------------- -->

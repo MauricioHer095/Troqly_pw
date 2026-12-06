@@ -1,0 +1,143 @@
+<!doctype html>
+<!-- -- Nuevo ------------------------------------- -->
+<!-- Archivo nuevo completo: perfil del usuario registrado -->
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Mi perfil - Troqly</title>
+    <!-- (v5) ?v=5 obliga al navegador a bajar la versión nueva (cámbialo al editar CSS/JS) -->
+    <link rel="stylesheet" href="style.css?v=7" />
+  </head>
+  <body data-requiere-sesion="true">
+    <header class="site-header">
+      <nav class="navbar">
+        <span class="logo">Troqly</span>
+        <ul class="nav-links">
+          <li><a href="index.html">Inicio</a></li>
+        </ul>
+        <div class="nav-actions">
+          <!-- comprobarSesion() llena esta zona con el saludo y los botones -->
+        </div>
+      </nav>
+    </header>
+
+    <main id="perfil-page" class="perfil-page">
+      <section class="perfil-encabezado">
+        <div>
+          <span class="badge">Mi cuenta</span>
+          <h1 id="perfil-titulo">Cargando…</h1>
+          <p id="perfil-meta" class="perfil-meta"></p>
+        </div>
+        <a href="publicar.html" class="btn btn-primary">+ Publicar artículo</a>
+      </section>
+
+      <div class="perfil-grid">
+        <section class="perfil-card">
+          <h2>Mis datos</h2>
+          <form id="form-perfil">
+            <fieldset>
+              <legend>Datos personales</legend>
+
+              <label for="perfil-nombre">Nombre completo</label>
+              <input type="text" id="perfil-nombre" required minlength="3" maxlength="80" />
+
+              <label for="perfil-email">Correo electrónico</label>
+              <input type="email" id="perfil-email" required />
+
+              <label for="perfil-telefono">Número telefónico</label>
+              <input type="tel" id="perfil-telefono" pattern="^\d{10}$" maxlength="10" placeholder="10 dígitos" />
+
+              <label for="perfil-fecha">Fecha de nacimiento</label>
+              <input type="date" id="perfil-fecha" min="1930-01-01" />
+            </fieldset>
+
+            <fieldset>
+              <legend>Cambiar contraseña (opcional)</legend>
+
+              <label for="perfil-pass-actual">Contraseña actual</label>
+              <input type="password" id="perfil-pass-actual" autocomplete="current-password" />
+
+              <label for="perfil-pass-nueva">Nueva contraseña</label>
+              <input type="password" id="perfil-pass-nueva" autocomplete="new-password" minlength="8"
+                     pattern="^(?=.*[A-Za-z])(?=.*\d).{8,}$" title="Mínimo 8 caracteres, con letras y números" />
+            </fieldset>
+
+            <button type="submit" class="btn btn-primary btn-full">Guardar cambios</button>
+          </form>
+        </section>
+
+        <section class="perfil-card">
+          <div class="perfil-card-encabezado">
+            <h2>Mis artículos</h2>
+            <small id="resumen-mis-articulos" class="perfil-meta"></small>
+          </div>
+          <p class="perfil-ayuda">
+            Cada artículo nuevo espera la aprobación de un administrador antes de aparecer en el inicio.
+            <!-- -- Nuevo ------------------------------------- -->
+            Si editas uno, vuelve a revisión.
+            <!-- -- Fin nuevo --------------------------------- -->
+          </p>
+          <ul id="lista-mis-articulos" class="lista-articulos">
+            <!-- Carga dinámica vía GET mi_perfil -->
+          </ul>
+        </section>
+      </div>
+
+      <!-- -- Nuevo ------------------------------------- -->
+      <!-- Propuestas de trueque: las que me mandaron y las que envié -->
+      <section id="seccion-propuestas" class="perfil-card propuestas-card">
+        <div class="perfil-card-encabezado">
+          <h2>Propuestas de trueque</h2>
+          <small id="resumen-propuestas" class="perfil-meta"></small>
+        </div>
+
+        <div id="aviso-propuestas" class="aviso-propuestas is-hidden"></div>
+
+        <div class="admin-tabs propuestas-tabs" role="tablist">
+          <button type="button" class="tab-btn is-active" data-tab-propuestas="recibidas" role="tab" aria-selected="true">
+            Recibidas <span id="contador-recibidas" class="contador is-hidden"></span>
+          </button>
+          <button type="button" class="tab-btn" data-tab-propuestas="enviadas" role="tab" aria-selected="false">
+            Enviadas <span id="contador-enviadas" class="contador is-hidden"></span>
+          </button>
+        </div>
+
+        <ul id="lista-propuestas-recibidas" class="lista-propuestas"></ul>
+        <ul id="lista-propuestas-enviadas" class="lista-propuestas is-hidden"></ul>
+      </section>
+      <!-- -- Fin nuevo --------------------------------- -->
+
+      <!-- -- Nuevo ------------------------------------- -->
+      <!-- (v7) Diálogo: el dueño edita su artículo (vuelve a revisión) -->
+      <dialog id="dialogo-editar-mi-articulo" class="dialogo">
+        <form id="form-editar-mi-articulo">
+          <h2>Editar mi artículo</h2>
+          <input type="hidden" id="mi-art-id" />
+          <p id="mi-art-aviso" class="chat-aviso aviso-expulsion is-hidden">
+            Este artículo ya está publicado. Al guardar cambios dejará de verse en el inicio hasta que un moderador lo vuelva a aprobar.
+          </p>
+          <label for="mi-art-titulo">Título</label>
+          <input type="text" id="mi-art-titulo" required minlength="3" maxlength="150" />
+          <label for="mi-art-categoria">Categoría</label>
+          <select id="mi-art-categoria"></select>
+          <label for="mi-art-descripcion">Descripción</label>
+          <textarea id="mi-art-descripcion" rows="5" required minlength="10" maxlength="2000"></textarea>
+          <p class="perfil-ayuda">Los cambios los revisa un moderador o administrador antes de publicarse.</p>
+          <div class="dialogo-acciones">
+            <button type="button" class="btn btn-outline btn-sm" data-cerrar-dialogo>Cancelar</button>
+            <button type="submit" class="btn btn-primary btn-sm">Guardar y enviar a revisión</button>
+          </div>
+        </form>
+      </dialog>
+      <!-- -- Fin nuevo --------------------------------- -->
+    </main>
+
+    <footer class="site-footer">
+      <p>Troqly — plataforma de trueque digital</p>
+    </footer>
+
+    <script src="app.js?v=7"></script>
+  </body>
+</html>
+<!-- -- Fin nuevo --------------------------------- -->

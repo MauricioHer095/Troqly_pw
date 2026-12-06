@@ -1,0 +1,21 @@
+# -- Nuevo -------------------------------------
+# Archivo nuevo completo (v8). "Blueprint" de Render: describe el servicio web de Troqly.
+# En Render: New → Blueprint → elige este repositorio. Te pedirá los valores marcados con sync: false
+# (los datos de conexión de TiDB Cloud), que nunca se guardan en GitHub.
+services:
+  - type: web
+    name: troqly
+    runtime: docker
+    plan: free
+    region: virginia            # misma zona que TiDB Cloud (AWS us-east-1) para que responda rápido
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /index.html
+    autoDeploy: true            # cada push a main vuelve a publicar
+    envVars:
+      - key: DB_HOST            # ej. gateway01.us-east-1.prod.aws.tidbcloud.com
+        sync: false
+      - key: DB_USER            # ej. 3xYz.root
+        sync: false
+      - key: DB_PASS
+        sync: false
+# -- Fin nuevo ---------------------------------

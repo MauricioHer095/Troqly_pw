@@ -1,0 +1,4 @@
+# (v8) Finales de linea: los .sh en formato Linux (Render) y los .bat en formato Windows
+*.sh text eol=lf
+Dockerfile text eol=lf
+*.bat text eol=crlf

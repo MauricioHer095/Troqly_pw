@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Troqly, plataforma de intercambio de artículos sin dinero de por medio" />
+    <title>Troqly - Intercambia sin dinero</title>
+    <!-- (v5) ?v=5 obliga al navegador a bajar la versión nueva (cámbialo al editar CSS/JS) -->
+    <link rel="stylesheet" href="style.css?v=7" />
+  </head>
+  <body>
+    <header class="site-header">
+      <nav class="navbar">
+        <span class="logo">Troqly</span>
+        <ul class="nav-links">
+          <li><a href="index.html">Inicio</a></li>
+          <li><a href="#como-funciona">Cómo funciona</a></li>
+          <li><a href="#">Categorías</a></li>
+          <li><a href="#">Comunidad</a></li>
+        </ul>
+        <div class="nav-actions">
+          <!-- Botón texto sin background -->
+          <a href="formulario.html?mode=login" class="link-salir">Iniciar sesión</a>
+          <!-- Botón verde destacado -->
+          <a href="formulario.html?mode=register" class="btn btn-primary btn-sm">Empieza a troquear</a>
+        </div>
+      </nav>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div class="hero-text">
+          <span class="badge">Economía Circular</span>
+          <h1>Intercambia sin dinero. <span class="highlight">Troca lo que tienes</span> por lo que necesitas.</h1>
+          <p class="hero-desc">Únete a la comunidad de intercambio más grande. Dale nueva vida a tus objetos y descubre tesoros de otros usuarios.</p>
+          <div class="hero-buttons">
+            <a href="formulario.html?mode=register" class="btn btn-primary">Empieza a troquear →</a>
+            <button type="button" class="btn btn-outline">Ver Cómo funciona</button>
+          </div>
+          <!-- -- Nuevo ------------------------------------- -->
+          <!-- (v3) Estadísticas reales: las llena cargarEstadisticas() desde la base de datos -->
+          <ul class="stats">
+            <li><strong id="stat-usuarios">—</strong><span>Usuarios registrados</span></li>
+            <li><strong id="stat-trueques">—</strong><span>Trueques completados</span></li>
+            <li><strong id="stat-satisfaccion">—</strong><span id="stat-satisfaccion-detalle">Satisfacción</span></li>
+          </ul>
+          <!-- -- Fin nuevo --------------------------------- -->
+        </div>
+
+        <div class="hero-media">
+          <div class="hero-image">Troqly Database Core</div>
+        </div>
+      </section>
+
+      <section id="como-funciona" class="pasos">
+        <div class="pasos-grid">
+          <div class="paso">
+            <span class="paso-numero">PASO 01</span>
+            <h3>Publica tu artículo</h3>
+            <p>Sube fotos y describe lo que quieres intercambiar en pocos minutos.</p>
+          </div>
+          <div class="paso">
+            <span class="paso-numero">PASO 02</span>
+            <h3>Explora y descubre</h3>
+            <p>Navega por miles de artículos y encuentra exactamente lo que buscas.</p>
+          </div>
+          <div class="paso">
+            <span class="paso-numero">PASO 03</span>
+            <h3>Conecta con usuarios</h3>
+            <p>Chatea directamente con otros miembros para coordinar el intercambio.</p>
+          </div>
+          <div class="paso">
+            <span class="paso-numero">PASO 04</span>
+            <h3>Completa el trueque</h3>
+            <p>Intercambia de forma segura y califica tu experiencia.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="destacados">
+        <h2 class="destacados-titulo">Artículos Disponibles</h2>
+        <div class="articulos-grid">
+          <!-- Carga dinámica vía GET en MySQL -->
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <p>Troqly — Plataforma de Trueque Digital | MySQL & PHP Core</p>
+    </footer>
+
+    <script src="app.js?v=7"></script>
+  </body>
+</html>

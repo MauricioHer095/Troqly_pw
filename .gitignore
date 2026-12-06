@@ -1,0 +1,14 @@
+# -- Nuevo -------------------------------------
+# (v8) Lo que NO se sube a GitHub
+# Contraseñas reales
+.env
+despliegue/.env
+# Respaldos locales y bitácoras de los .bat
+_respaldo_*/
+*_log.txt
+# Imágenes subidas en XAMPP (datos de usuarios, no código)
+uploads/articulos/*
+uploads/apelaciones/*
+# Script con las cuentas iniciales de Render (tiene hashes de contraseñas reales)
+database/tidb_render.sql
+# -- Fin nuevo ---------------------------------

@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Acceso / Registro - Troqly</title>
+    <!-- (v5) ?v=5 obliga al navegador a bajar la versión nueva (cámbialo al editar CSS/JS) -->
+    <link rel="stylesheet" href="style.css?v=7" />
+  </head>
+  <body>
+    <header class="site-header">
+      <nav class="navbar">
+        <span class="logo">Troqly</span>
+        <div class="nav-actions">
+          <a href="index.html" class="link-salir">Inicio</a>
+        </div>
+      </nav>
+    </header>
+
+    <main>
+      <section class="auth-section">
+        <div class="auth-card">
+
+          <!-- FORMULARIO DE REGISTRO (CREAR CUENTA) -->
+          <form id="form-registro" method="post">
+            <h1>Crear cuenta</h1>
+
+            <fieldset>
+              <legend>Datos personales</legend>
+
+              <label for="nombre">Nombre completo</label>
+              <input
+                type="text"
+                id="nombre"
+                name="nombre"
+                required
+                minlength="3"
+                maxlength="80"
+                placeholder="Ej. Juan Pérez López"
+              />
+
+              <label for="fecha_nacimiento">Fecha de nacimiento</label>
+              <input
+                type="date"
+                id="fecha_nacimiento"
+                name="fecha_nacimiento"
+                required
+                min="1930-01-01"
+                max="2008-09-25"
+              />
+
+              <label for="telefono">Número telefónico</label>
+              <input
+                type="tel"
+                id="telefono"
+                name="telefono"
+                required
+                pattern="^\d{10}$"
+                maxlength="10"
+                placeholder="10 dígitos"
+              />
+            </fieldset>
+
+            <fieldset>
+              <legend>Credenciales de acceso</legend>
+
+              <label for="email">Correo electrónico</label>
+              <input
+                type="email"
+                id="email"
+                name="email"
+                required
+                placeholder="ejemplo@correo.com"
+              />
+
+              <label for="password">Contraseña</label>
+              <input
+                type="password"
+                id="password"
+                name="password"
+                required
+                minlength="8"
+                pattern="^(?=.*[A-Za-z])(?=.*\d).{8,}$"
+                title="Mínimo 8 caracteres, con letras y números"
+              />
+
+              <label for="confirmar">Confirmar contraseña</label>
+              <input
+                type="password"
+                id="confirmar"
+                name="confirmar"
+                required
+                minlength="8"
+              />
+            </fieldset>
+
+            <fieldset>
+              <legend>Términos</legend>
+              <!-- -- Nuevo ------------------------------------- -->
+              <!-- (v4) estilos en línea pasados a la clase .campo-check -->
+              <div class="campo-check">
+                <input type="checkbox" id="terminos" name="terminos" required />
+                <label for="terminos">Acepto los <a href="#terminos-condiciones" class="link-subrayado">términos y condiciones</a></label>
+              </div>
+              <!-- -- Fin nuevo --------------------------------- -->
+            </fieldset>
+
+            <button type="submit" class="btn btn-primary btn-full">
+              Crear cuenta
+            </button>
+
+            <p class="auth-link">
+              ¿Ya tienes una cuenta? <a href="#" id="link-ir-login" class="link-subrayado">Inicia sesión</a>
+            </p>
+          </form>
+
+          <!-- FORMULARIO DE INICIO DE SESIÓN -->
+          <form id="form-login" class="is-hidden" method="post">
+            <h1>Iniciar sesión</h1>
+
+            <fieldset>
+              <legend>Credenciales de acceso</legend>
+
+              <label for="login-email">Correo electrónico</label>
+              <input
+                type="email"
+                id="login-email"
+                required
+                placeholder="ejemplo@correo.com"
+              />
+
+              <label for="login-password">Contraseña</label>
+              <input
+                type="password"
+                id="login-password"
+                required
+                placeholder="Ingresa tu contraseña"
+              />
+            </fieldset>
+
+            <button type="submit" class="btn btn-primary btn-full">
+              Iniciar sesión
+            </button>
+
+            <p class="auth-link">
+              ¿No tienes una cuenta? <a href="#" id="link-ir-registro" class="link-subrayado">Crear cuenta</a>
+            </p>
+          </form>
+
+          <!-- -- Nuevo ------------------------------------- -->
+          <!-- (v6) Cuenta expulsada: en lugar de entrar puede apelar sus advertencias -->
+          <section id="apelacion-expulsion" class="apelacion-expulsion is-hidden" aria-live="polite">
+            <h1>Cuenta expulsada</h1>
+            <p id="apelacion-expulsion-texto" class="chat-aviso aviso-expulsion"></p>
+            <p class="perfil-ayuda">Estas son tus advertencias. Si alguna fue injusta, apélala: si se acepta y bajas de 3, tu cuenta vuelve a estar activa.</p>
+            <ul id="lista-sanciones" class="lista-sanciones"></ul>
+            <button type="button" id="btn-volver-login" class="btn btn-outline btn-sm">Volver a iniciar sesión</button>
+          </section>
+          <!-- -- Fin nuevo --------------------------------- -->
+
+        </div>
+      </section>
+    </main>
+    <!-- -- Nuevo ------------------------------------- -->
+    <!-- (v6) Diálogo: apelar una advertencia (justificación + evidencia opcional) -->
+    <dialog id="dialogo-apelar" class="dialogo">
+      <form id="form-apelar">
+        <h2>Apelar advertencia</h2>
+        <input type="hidden" id="apelar-id" />
+        <p id="apelar-detalle" class="perfil-ayuda"></p>
+        <blockquote id="apelar-mensaje-original" class="apelar-cita"></blockquote>
+        <label for="apelar-justificacion">¿Por qué crees que la sanción no es justa?</label>
+        <textarea id="apelar-justificacion" rows="5" required minlength="20" maxlength="1500"
+                  placeholder="Explica lo que pasó. Un administrador o moderador revisará tu caso."></textarea>
+        <small id="apelar-contador" class="perfil-ayuda"></small>
+        <label for="apelar-evidencia">Evidencia (opcional): captura o foto, máx. 5 MB</label>
+        <input type="file" id="apelar-evidencia" accept="image/jpeg,image/png,image/webp,image/gif" />
+        <p class="perfil-ayuda">Solo puedes apelar una vez cada advertencia. Mientras se revisa, el reporte queda «En apelación».</p>
+        <div class="dialogo-acciones">
+          <button type="button" class="btn btn-outline btn-sm" data-cerrar-dialogo>Cancelar</button>
+          <button type="submit" class="btn btn-primary btn-sm">Enviar apelación</button>
+        </div>
+      </form>
+    </dialog>
+    <!-- -- Fin nuevo --------------------------------- -->
+
+    <footer class="site-footer">
+      <p>Troqly — plataforma de trueque digital</p>
+    </footer>
+
+    <script src="app.js?v=7"></script>
+  </body>
+</html>
