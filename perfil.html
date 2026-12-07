@@ -7,7 +7,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Mi perfil - Troqly</title>
     <!-- (v5) ?v=5 obliga al navegador a bajar la versión nueva (cámbialo al editar CSS/JS) -->
-    <link rel="stylesheet" href="style.css?v=9" />
+    <link rel="stylesheet" href="style.css?v=10" />
   </head>
   <body data-requiere-sesion="true">
     <header class="site-header">
@@ -123,6 +123,16 @@
           <select id="mi-art-categoria"></select>
           <label for="mi-art-descripcion">Descripción</label>
           <textarea id="mi-art-descripcion" rows="5" required minlength="10" maxlength="2000"></textarea>
+          <!-- -- Nuevo ------------------------------------- -->
+          <!-- (v10) Fotos del artículo: quitar, elegir la principal y agregar (máximo 5) -->
+          <fieldset class="fotos-editor-fieldset">
+            <legend>Fotos <small id="mi-art-fotos-cuenta" class="fotos-editor-cuenta">0 de 5</small></legend>
+            <p class="perfil-ayuda">La primera es la principal: es la que sale en la tarjeta del inicio. Toca una foto para verla en grande.</p>
+            <div id="mi-art-fotos" class="fotos-editor"></div>
+            <input type="file" id="mi-art-fotos-input" accept="image/jpeg,image/png,image/webp,image/gif" multiple hidden />
+            <small id="mi-art-fotos-error" class="error-message is-hidden"></small>
+          </fieldset>
+          <!-- -- Fin nuevo --------------------------------- -->
           <p class="perfil-ayuda">Los cambios los revisa un moderador o administrador antes de publicarse.</p>
           <div class="dialogo-acciones">
             <button type="button" class="btn btn-outline btn-sm" data-cerrar-dialogo>Cancelar</button>
@@ -137,7 +147,7 @@
       <p>Troqly — plataforma de trueque digital</p>
     </footer>
 
-    <script src="app.js?v=9"></script>
+    <script src="app.js?v=10"></script>
   </body>
 </html>
 <!-- -- Fin nuevo --------------------------------- -->

@@ -661,6 +661,7 @@ function inicializarPanelAdmin() {
 }
 
 function mostrarPestanaAdmin(nombre) {
+    if (visor.el) cerrarVisor(); // (v10) cambiar de sección cierra el visor
     document.querySelectorAll('.tab-btn').forEach(btn => {
         const activa = btn.dataset.tab === nombre;
         btn.classList.toggle('is-active', activa);
@@ -720,7 +721,7 @@ async function cargarArticulosAdmin() {
                     <td><strong>#${id}</strong></td>
                     <td>
                         <div class="celda-articulo">
-                            ${a.imagen ? `<img src="${escapeHtml(a.imagen)}" alt="" class="miniatura-tabla" loading="lazy" />` : '<span class="miniatura-tabla miniatura-vacia">Sin foto</span>'}
+                            ${a.imagen ? `<button type="button" class="visor-disparador miniatura-tabla"${atributosVisor(fotosDeArticulo(a), 0, a.titulo)} aria-label="Ver las fotos de ${escapeHtml(a.titulo)}"><img src="${escapeHtml(a.imagen)}" alt="" loading="lazy" /></button>` : '<span class="miniatura-tabla miniatura-vacia">Sin foto</span>'} <!-- (v10) visor -->
                             <div>
                                 <strong>${escapeHtml(a.titulo)}</strong>
                                 <div class="celda-descripcion">${escapeHtml(a.descripcion)}</div>
@@ -930,8 +931,16 @@ function pintarMisArticulos(articulos) {
         const btnEditar = a.estado === 'disponible'
             ? `<button type="button" class="btn btn-outline btn-sm" data-editar-articulo="${Number(a.id)}">Editar</button>` : '';
         /* -- Fin nuevo --------------------------------- */
+        /* -- Nuevo ------------------------------------- */
+        // (v10) miniatura de la foto principal; abre el visor con todas
+        const fotos = fotosDeArticulo(a);
+        const miniatura = fotos.length
+            ? `<button type="button" class="visor-disparador item-articulo-foto"${atributosVisor(fotos, 0, a.titulo)} aria-label="Ver las fotos de ${escapeHtml(a.titulo)}"><img src="${escapeHtml(fotos[0])}" alt="" loading="lazy" />${fotos.length > 1 ? `<span class="foto-contador" aria-hidden="true">${fotos.length}</span>` : ''}</button>`
+            : '<span class="item-articulo-foto item-articulo-sin-foto" aria-hidden="true">Sin foto</span>';
+        /* -- Fin nuevo --------------------------------- */
         return `
-            <li class="item-articulo">
+            <li class="item-articulo item-articulo-con-foto">
+                ${miniatura}
                 <div>
                     <strong>${escapeHtml(a.titulo)}</strong>
                     <small>${escapeHtml(a.categoria)} · enviado ${formatearFecha(a.fecha_publicacion)}${editado}${a.estado !== 'disponible' ? ` · <strong>${ETIQUETAS_ESTADO_ARTICULO[a.estado] || escapeHtml(a.estado)}</strong>` : ''}</small>
@@ -1036,6 +1045,9 @@ function inicializarPublicar() {
 // ==========================================
 const LIMITE_IMAGENES_BYTES = 10 * 1024 * 1024;
 const TIPOS_IMAGEN = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+/* -- Nuevo ------------------------------------- */
+const MAX_IMAGENES_ARTICULO = 5; // (v10) principal + secundarias; el servidor revisa lo mismo
+/* -- Fin nuevo --------------------------------- */
 
 // Estado en memoria. Al publicar, estos File se mandan con FormData.
 const imagenesArticulo = { principal: null, secundarias: [] };   // cada una: { file, url }
@@ -1087,12 +1099,23 @@ function agregarImagenes(archivos, destino) {
     const errores = [];
     // Si se reemplaza la principal, su tamaño se libera antes de calcular el espacio
     let usados = bytesUsadosImagenes(destino === 'principal');
+    /* -- Nuevo ------------------------------------- */
+    // (v10) Cuántas fotos hay (reemplazar la principal no suma una más)
+    let cantidad = imagenesArticulo.secundarias.length + (imagenesArticulo.principal && destino !== 'principal' ? 1 : 0);
+    let sinLugar = 0;
+    /* -- Fin nuevo --------------------------------- */
 
     for (const file of archivos) {
         if (!TIPOS_IMAGEN.includes(file.type)) {
             errores.push(`"${file.name}" no es una imagen válida (usa JPG, PNG, WEBP o GIF).`);
             continue;
         }
+        /* -- Nuevo ------------------------------------- */
+        if (cantidad >= MAX_IMAGENES_ARTICULO) {
+            sinLugar++;
+            continue;
+        }
+        /* -- Fin nuevo --------------------------------- */
         if (usados + file.size > LIMITE_IMAGENES_BYTES) {
             const libre = Math.max(0, LIMITE_IMAGENES_BYTES - usados);
             errores.push(`"${file.name}" (${formatearMB(file.size)}) excede el límite. Quedan ${formatearMB(libre)} de 10 MB.`);
@@ -1101,6 +1124,7 @@ function agregarImagenes(archivos, destino) {
 
         const imagen = { file, url: URL.createObjectURL(file) };
         usados += file.size;
+        cantidad++; // (v10)
 
         if (destino === 'principal') {
             if (imagenesArticulo.principal) URL.revokeObjectURL(imagenesArticulo.principal.url);
@@ -1109,6 +1133,13 @@ function agregarImagenes(archivos, destino) {
         }
         imagenesArticulo.secundarias.push(imagen);
     }
+    /* -- Nuevo ------------------------------------- */
+    if (sinLugar) {
+        errores.push(sinLugar === 1
+            ? `Una foto no se agregó: un artículo puede tener máximo ${MAX_IMAGENES_ARTICULO} fotos.`
+            : `${sinLugar} fotos no se agregaron: un artículo puede tener máximo ${MAX_IMAGENES_ARTICULO} fotos.`);
+    }
+    /* -- Fin nuevo --------------------------------- */
 
     mostrarErrorImagenes(errores);
     pintarImagenes();
@@ -1161,7 +1192,7 @@ function pintarImagenes() {
         const fig = document.createElement('figure');
         fig.className = 'imagen-principal-preview';
         fig.innerHTML = `
-            <img src="${p.url}" alt="Imagen principal del artículo" />
+            <button type="button" class="visor-disparador" data-visor="publicar" data-visor-indice="0" aria-label="Ver la imagen principal en grande"><img src="${p.url}" alt="Imagen principal del artículo" /></button> <!-- (v10) visor -->
             <figcaption>
                 <span class="imagen-nombre">${escapeHtml(p.file.name)} · ${formatearMB(p.file.size)}</span>
                 <span class="imagen-acciones">
@@ -1184,7 +1215,7 @@ function pintarImagenes() {
         fig.className = 'imagen-miniatura';
         fig.title = `${img.file.name} · ${formatearMB(img.file.size)}`;
         fig.innerHTML = `
-            <img src="${img.url}" alt="Imagen secundaria ${i + 1}" />
+            <button type="button" class="visor-disparador" data-visor="publicar" data-visor-indice="${i + (imagenesArticulo.principal ? 1 : 0)}" aria-label="Ver la imagen secundaria ${i + 1} en grande"><img src="${img.url}" alt="Imagen secundaria ${i + 1}" /></button> <!-- (v10) visor -->
             <button type="button" class="miniatura-quitar" data-img-accion="quitar-secundaria" data-indice="${i}" aria-label="Quitar imagen ${i + 1}">×</button>
             <button type="button" class="miniatura-principal" data-img-accion="hacer-principal" data-indice="${i}">Hacer principal</button>`;
         contSec.insertBefore(fig, btnAgregar);
@@ -1196,9 +1227,13 @@ function pintarImagenes() {
     const relleno = document.getElementById('medidor-relleno');
     relleno.style.width = `${porcentaje}%`;
     relleno.classList.toggle('casi-lleno', porcentaje >= 85);
-    document.getElementById('medidor-texto').textContent = `${formatearMB(usados)} de 10 MB`;
-
-    btnAgregar.disabled = usados >= LIMITE_IMAGENES_BYTES;
+    /* -- Nuevo ------------------------------------- */
+    // (v10) + número de fotos; al llegar a 5 ya no se puede agregar
+    const cantidad = imagenesArticulo.secundarias.length + (imagenesArticulo.principal ? 1 : 0);
+    document.getElementById('medidor-texto').textContent = `${cantidad} de ${MAX_IMAGENES_ARTICULO} fotos · ${formatearMB(usados)} de 10 MB`;
+    btnAgregar.disabled = usados >= LIMITE_IMAGENES_BYTES || cantidad >= MAX_IMAGENES_ARTICULO;
+    btnVacio.disabled = !imagenesArticulo.principal && cantidad >= MAX_IMAGENES_ARTICULO;
+    /* -- Fin nuevo --------------------------------- */
 }
 /* -- Fin nuevo --------------------------------- */
 
@@ -1647,7 +1682,14 @@ async function cargarEstadisticas() {
 
 function htmlImagenTarjeta(art) {
     if (art.imagen) {
-        return `<div class="producto-imagen producto-imagen-foto"><img src="${escapeHtml(art.imagen)}" alt="${escapeHtml(art.titulo)}" loading="lazy" /></div>`;
+        /* -- Nuevo ------------------------------------- */
+        // (v10) La foto abre el visor con todas las fotos del artículo
+        const fotos = fotosDeArticulo(art);
+        const cuantas = fotos.length > 1 ? `<span class="foto-contador" aria-hidden="true">${fotos.length} fotos</span>` : '';
+        return `<div class="producto-imagen producto-imagen-foto">
+            <button type="button" class="visor-disparador"${atributosVisor(fotos, 0, art.titulo)} aria-label="Ver ${fotos.length === 1 ? 'la foto' : `las ${fotos.length} fotos`} de ${escapeHtml(art.titulo)}"><img src="${escapeHtml(art.imagen)}" alt="${escapeHtml(art.titulo)}" loading="lazy" /></button>${cuantas}
+        </div>`;
+        /* -- Fin nuevo --------------------------------- */
     }
     return `<div class="producto-imagen">${escapeHtml(art.categoria)}</div>`;
 }
@@ -1671,7 +1713,10 @@ function pintarGaleriaDestino(a) {
     const imagenes = a.imagenes || [];
     if (!imagenes.length) return;
     const caja = document.getElementById('destino-categoria');
-    caja.innerHTML = `<img src="${escapeHtml(imagenes[0])}" alt="${escapeHtml(a.titulo)}" />`;
+    /* -- Nuevo ------------------------------------- */
+    // (v10) La foto grande abre el visor en la foto que se está viendo
+    caja.innerHTML = `<button type="button" class="visor-disparador"${atributosVisor(imagenes, 0, a.titulo)} aria-label="Ver las fotos de ${escapeHtml(a.titulo)} en grande"><img src="${escapeHtml(imagenes[0])}" alt="${escapeHtml(a.titulo)}" /></button>`;
+    /* -- Fin nuevo --------------------------------- */
     caja.classList.add('trueque-foto-grande');
     const galeria = document.getElementById('destino-galeria');
     if (!galeria || imagenes.length < 2) return;
@@ -1684,6 +1729,7 @@ function pintarGaleriaDestino(a) {
         if (!btn) return;
         caja.querySelector('img').src = btn.dataset.ruta;
         galeria.querySelectorAll('.galeria-miniatura').forEach(b => b.classList.toggle('is-active', b === btn));
+        caja.querySelector('[data-visor]').dataset.visorIndice = [...galeria.children].indexOf(btn); // (v10)
     });
 }
 
@@ -1929,7 +1975,10 @@ async function refrescarChat() {
     cargarListaChats();
 }
 
-function fotoArticuloChat(art) {
+function fotoArticuloChat(art, conVisor = false) { // (v10) + conVisor
+    if (art.imagen && conVisor) {
+        return `<button type="button" class="visor-disparador"${atributosVisor([art.imagen], 0, art.titulo)} aria-label="Ver la foto de ${escapeHtml(art.titulo)}"><img src="${escapeHtml(art.imagen)}" alt="" /></button>`;
+    }
     return art.imagen
         ? `<img src="${escapeHtml(art.imagen)}" alt="" />`
         : `<span>${escapeHtml(art.titulo.charAt(0).toUpperCase())}</span>`;
@@ -1941,9 +1990,9 @@ function pintarChat(c) {
     document.getElementById('chat-contenido').classList.remove('is-hidden');
 
     document.getElementById('chat-articulo-suyo').innerHTML =
-        `<span class="chat-foto">${fotoArticuloChat(c.articulo_suyo)}</span><span><small>${c.soy === 'solicitante' ? 'Te interesa' : 'Te ofrecen'}</small><strong>${escapeHtml(c.articulo_suyo.titulo)}</strong></span>`;
+        `<span class="chat-foto">${fotoArticuloChat(c.articulo_suyo, true)}</span><span><small>${c.soy === 'solicitante' ? 'Te interesa' : 'Te ofrecen'}</small><strong>${escapeHtml(c.articulo_suyo.titulo)}</strong></span>`;
     document.getElementById('chat-articulo-mio').innerHTML =
-        `<span class="chat-foto">${fotoArticuloChat(c.articulo_mio)}</span><span><small>${c.soy === 'solicitante' ? 'Tú ofreces' : 'Tu artículo'}</small><strong>${escapeHtml(c.articulo_mio.titulo)}</strong></span>`;
+        `<span class="chat-foto">${fotoArticuloChat(c.articulo_mio, true)}</span><span><small>${c.soy === 'solicitante' ? 'Tú ofreces' : 'Tu artículo'}</small><strong>${escapeHtml(c.articulo_mio.titulo)}</strong></span>`;
 
     const cal = c.otro_usuario.calificacion;
     document.getElementById('chat-otro').textContent = c.otro_usuario.nombre;
@@ -2484,6 +2533,15 @@ function mostrarSiguienteAviso() {
 
     el.querySelector('.aviso-cerrar').addEventListener('click', () => cerrarAviso(aviso));
     el.querySelector('.aviso-accion')?.addEventListener('click', (e) => {
+        /* -- Nuevo ------------------------------------- */
+        // (v10) Con el visor de fotos abierto: se cierra (y se quita su paso del historial) y luego se navega
+        if (visor.el) {
+            e.preventDefault();
+            cerrarAviso(aviso);
+            cerrarVisor().then(() => { if (!manejarAccionEnEstaPagina(url)) location.assign(url); });
+            return;
+        }
+        /* -- Fin nuevo --------------------------------- */
         if (manejarAccionEnEstaPagina(url)) e.preventDefault();
         cerrarAviso(aviso);
     });
@@ -2836,7 +2894,7 @@ function tarjetaApelacion(a, limite) {
                 <section class="apelacion-argumento">
                     <h4>3. Argumento de la apelación</h4>
                     <p class="celda-descripcion">${escapeHtml(a.justificacion)}</p>
-                    ${evidencia ? `<a href="${evidencia}" target="_blank" rel="noopener" class="apelacion-evidencia"><img src="${evidencia}" alt="Evidencia adjunta" loading="lazy"><span>Ver evidencia</span></a>` : '<p><small>Sin evidencia adjunta.</small></p>'}
+                    ${evidencia ? `<a href="${evidencia}" target="_blank" rel="noopener" class="apelacion-evidencia"${atributosVisor([evidencia], 0, 'Evidencia de la apelación')}><img src="${evidencia}" alt="Evidencia adjunta" loading="lazy"><span>Ver evidencia</span></a>` : '<p><small>Sin evidencia adjunta.</small></p>'}
                 </section>
             </div>
             <footer class="apelacion-pie">${pie}</footer>
@@ -2919,6 +2977,7 @@ function inicializarEditarMiArticulo() {
     document.querySelectorAll('#dialogo-editar-mi-articulo [data-cerrar-dialogo]').forEach(btn => {
         btn.addEventListener('click', () => btn.closest('dialog').close());
     });
+    inicializarFotosEdicion(); // (v10)
 }
 
 async function abrirDialogoEditarMiArticulo(id) {
@@ -2930,6 +2989,7 @@ async function abrirDialogoEditarMiArticulo(id) {
     document.getElementById('mi-art-descripcion').value = a.descripcion;
     await cargarCategorias(document.getElementById('mi-art-categoria'), a.categoria);
     document.getElementById('mi-art-aviso').classList.toggle('is-hidden', a.estado_revision !== 'aprobado');
+    cargarFotosEdicion(a); // (v10)
     dialogo.showModal();
 }
 
@@ -2938,12 +2998,22 @@ async function guardarMiArticulo(e) {
     const boton = e.target.querySelector('button[type="submit"]');
     boton.disabled = true;
     try {
-        const { data } = await enviarJson('api.php?action=editar_mi_articulo', 'PUT', {
-            id: Number(document.getElementById('mi-art-id').value),
-            titulo: document.getElementById('mi-art-titulo').value,
-            categoria: document.getElementById('mi-art-categoria').value,
-            descripcion: document.getElementById('mi-art-descripcion').value
+        /* -- Nuevo ------------------------------------- */
+        // (v10) Ahora va como FormData (POST) para incluir las fotos: el orden final y las nuevas
+        const datos = new FormData();
+        datos.append('id', document.getElementById('mi-art-id').value);
+        datos.append('titulo', document.getElementById('mi-art-titulo').value);
+        datos.append('categoria', document.getElementById('mi-art-categoria').value);
+        datos.append('descripcion', document.getElementById('mi-art-descripcion').value);
+        let k = 0;
+        const orden = fotosEdicion.map(f => {
+            if (f.tipo === 'actual') return { tipo: 'actual', ruta: f.ruta };
+            datos.append('imagenes_nuevas[]', f.file);
+            return { tipo: 'nueva', indice: k++ };
         });
+        datos.append('orden', JSON.stringify(orden));
+        const { data } = await llamarApi('api.php?action=editar_mi_articulo', { method: 'POST', body: datos });
+        /* -- Fin nuevo --------------------------------- */
         if (data.status === 'success') {
             document.getElementById('dialogo-editar-mi-articulo').close();
             mostrarToast(data.mensaje);
@@ -3045,4 +3115,341 @@ function inicializarPruebasAvisos() {
         if (avisos.actual) cerrarAviso(avisos.actual);
     });
 }
+/* -- Fin nuevo --------------------------------- */
+
+/* -- Nuevo ------------------------------------- */
+// ==========================================
+// (v10) EDITAR MI ARTÍCULO: SUS FOTOS (máximo 5; la primera es la principal)
+// ==========================================
+let fotosEdicion = [];   // { tipo: 'actual', ruta } | { tipo: 'nueva', file, url }
+
+function inicializarFotosEdicion() {
+    const caja = document.getElementById('mi-art-fotos');
+    const input = document.getElementById('mi-art-fotos-input');
+    if (!caja || !input) return;
+    fuentesVisor.edicion = () => fotosEdicion.map(f => f.tipo === 'actual' ? f.ruta : f.url);
+
+    caja.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-foto-accion]');
+        if (!btn) return;
+        const i = Number(btn.dataset.indice);
+        if (btn.dataset.fotoAccion === 'agregar') { input.click(); return; }
+        if (btn.dataset.fotoAccion === 'quitar') {
+            const [quitada] = fotosEdicion.splice(i, 1);
+            if (quitada?.url) URL.revokeObjectURL(quitada.url);
+        }
+        if (btn.dataset.fotoAccion === 'principal') {
+            const [elegida] = fotosEdicion.splice(i, 1);
+            fotosEdicion.unshift(elegida);
+        }
+        errorFotosEdicion('');
+        pintarFotosEdicion();
+    });
+
+    input.addEventListener('change', () => {
+        const errores = [];
+        let sinLugar = 0;
+        let usados = fotosEdicion.reduce((suma, f) => suma + (f.file ? f.file.size : 0), 0);
+        for (const file of input.files) {
+            if (!TIPOS_IMAGEN.includes(file.type)) { errores.push(`"${file.name}" no es una imagen válida.`); continue; }
+            if (fotosEdicion.length >= MAX_IMAGENES_ARTICULO) { sinLugar++; continue; }
+            if (usados + file.size > LIMITE_IMAGENES_BYTES) { errores.push(`"${file.name}" no cabe: las fotos nuevas pueden sumar máximo 10 MB.`); continue; }
+            usados += file.size;
+            fotosEdicion.push({ tipo: 'nueva', file, url: URL.createObjectURL(file) });
+        }
+        if (sinLugar) errores.push(`${sinLugar === 1 ? 'Una foto no se agregó' : `${sinLugar} fotos no se agregaron`}: máximo ${MAX_IMAGENES_ARTICULO} por artículo.`);
+        input.value = '';
+        errorFotosEdicion(errores.join(' '));
+        pintarFotosEdicion();
+    });
+
+    // Al cerrar el diálogo se liberan las vistas previas de las fotos nuevas
+    document.getElementById('dialogo-editar-mi-articulo')?.addEventListener('close', () => {
+        fotosEdicion.forEach(f => { if (f.url) URL.revokeObjectURL(f.url); });
+        fotosEdicion = [];
+    });
+}
+
+function cargarFotosEdicion(articulo) {
+    fotosEdicion.forEach(f => { if (f.url) URL.revokeObjectURL(f.url); });
+    fotosEdicion = fotosDeArticulo(articulo).map(ruta => ({ tipo: 'actual', ruta }));
+    errorFotosEdicion(fotosEdicion.length > MAX_IMAGENES_ARTICULO
+        ? `Este artículo tiene ${fotosEdicion.length} fotos; quita ${fotosEdicion.length - MAX_IMAGENES_ARTICULO} para poder guardar (máximo ${MAX_IMAGENES_ARTICULO}).` : '');
+    pintarFotosEdicion();
+}
+
+function errorFotosEdicion(texto) {
+    const caja = document.getElementById('mi-art-fotos-error');
+    if (!caja) return;
+    caja.textContent = texto;
+    caja.classList.toggle('is-hidden', !texto);
+}
+
+function pintarFotosEdicion() {
+    const caja = document.getElementById('mi-art-fotos');
+    if (!caja) return;
+    const n = fotosEdicion.length;
+    caja.innerHTML = fotosEdicion.map((f, i) => {
+        const src = f.tipo === 'actual' ? f.ruta : f.url;
+        return `
+        <figure class="foto-editor${i === 0 ? ' is-principal' : ''}">
+            <button type="button" class="visor-disparador" data-visor="edicion" data-visor-indice="${i}" aria-label="Ver la foto ${i + 1} en grande"><img src="${escapeHtml(src)}" alt="Foto ${i + 1}${i === 0 ? ' (principal)' : ''}" /></button>
+            ${i === 0 ? '<span class="foto-editor-etiqueta">Principal</span>'
+                      : `<button type="button" class="foto-editor-principal" data-foto-accion="principal" data-indice="${i}">Hacer principal</button>`}
+            ${f.tipo === 'nueva' ? '<span class="foto-editor-nueva">Nueva</span>' : ''}
+            <button type="button" class="miniatura-quitar" data-foto-accion="quitar" data-indice="${i}" aria-label="Quitar la foto ${i + 1}">×</button>
+        </figure>`;
+    }).join('') + `
+        <button type="button" class="imagen-agregar" data-foto-accion="agregar" ${n >= MAX_IMAGENES_ARTICULO ? 'disabled' : ''}>
+            <span class="imagen-icono" aria-hidden="true">+</span><span>Agregar</span>
+        </button>`;
+    const cuenta = document.getElementById('mi-art-fotos-cuenta');
+    if (cuenta) {
+        cuenta.textContent = `${n} de ${MAX_IMAGENES_ARTICULO}`;
+        cuenta.classList.toggle('is-excedido', n > MAX_IMAGENES_ARTICULO);
+    }
+    const guardar = document.querySelector('#form-editar-mi-articulo button[type="submit"]');
+    if (guardar) guardar.disabled = n > MAX_IMAGENES_ARTICULO;
+}
+/* -- Fin nuevo --------------------------------- */
+
+/* -- Nuevo ------------------------------------- */
+// ==========================================
+// (v10) VISOR DE FOTOS (lightbox)
+// - Cualquier elemento con data-visor lo abre: data-visor='["ruta1","ruta2"]' o el nombre de una
+//   fuente registrada en fuentesVisor (las vistas previas que todavía no se suben).
+// - Fondo oscuro, flechas, teclado (← → Esc), deslizar con el dedo y puntos abajo (sin miniaturas).
+// - Se cierra y se quita del DOM con: X, clic fuera de la foto, Escape, botón/gesto "Atrás"
+//   (popstate), ir a otra página o sección. Al recargar siempre empieza cerrado (no se guarda nada).
+// ==========================================
+const fuentesVisor = {
+    publicar: () => [imagenesArticulo.principal, ...imagenesArticulo.secundarias].filter(Boolean).map(img => img.url)
+};
+const visor = { el: null, fotos: [], indice: 0, conHistorial: false, focoPrevio: null, dialogo: null, esperandoAtras: null, arrastre: null, ignorarClic: false };
+
+// Solo rutas de fotos de Troqly o vistas previas locales (blob:)
+function urlFotoSegura(url) {
+    return typeof url === 'string' && (
+        /^uploads\/(articulos|apelaciones)\/[a-f0-9]{32}\.(jpg|png|webp|gif)$/.test(url) ||
+        /^imagen\.php\?f=[a-f0-9]{32}$/.test(url) ||
+        url.startsWith('blob:' + location.origin + '/'));
+}
+
+function fotosDeArticulo(a) {
+    const lista = Array.isArray(a.imagenes) && a.imagenes.length ? a.imagenes : (a.imagen ? [a.imagen] : []);
+    return lista.filter(urlFotoSegura);
+}
+
+function atributosVisor(fotos, indice, titulo) {
+    return ` data-visor="${escapeHtml(JSON.stringify(fotos))}" data-visor-indice="${Number(indice) || 0}" data-visor-titulo="${escapeHtml(titulo || '')}"`;
+}
+
+document.addEventListener('click', (e) => {
+    const disparador = e.target.closest('[data-visor]');
+    if (!disparador || disparador.closest('.visor')) return;
+    const valor = disparador.dataset.visor;
+    let fotos = [];
+    try {
+        fotos = valor.startsWith('[') ? JSON.parse(valor) : (fuentesVisor[valor] ? fuentesVisor[valor]() : []);
+    } catch (err) { fotos = []; }
+    if (!fotos.length) return;
+    e.preventDefault();
+    abrirVisor(fotos, Number(disparador.dataset.visorIndice) || 0, disparador.dataset.visorTitulo || '');
+});
+
+function abrirVisor(fotos, indice = 0, titulo = '') {
+    fotos = (fotos || []).filter(urlFotoSegura);
+    if (!fotos.length) return;
+    if (visor.el) desmontarVisor();
+
+    const el = document.createElement('div');
+    el.className = 'visor' + (fotos.length === 1 ? ' visor-una' : '');
+    el.setAttribute('role', 'dialog');
+    el.setAttribute('aria-modal', 'true');
+    el.setAttribute('aria-label', titulo ? `Fotos de ${titulo}` : 'Fotos');
+    el.innerHTML = `
+        <div class="visor-pista">${fotos.map(() => '<div class="visor-foto"><img alt="" draggable="false" decoding="async" /></div>').join('')}</div>
+        <button type="button" class="visor-cerrar" aria-label="Cerrar">&times;</button>
+        <button type="button" class="visor-flecha visor-anterior" aria-label="Foto anterior">&#8249;</button>
+        <button type="button" class="visor-flecha visor-siguiente" aria-label="Foto siguiente">&#8250;</button>
+        <div class="visor-puntos" aria-hidden="true">${fotos.map(() => '<span></span>').join('')}</div>
+        <p class="visor-estado sr-only" aria-live="polite"></p>`;
+    // src y alt con propiedades (no dentro del HTML): nada de la ruta se interpreta como código
+    el.querySelectorAll('.visor-foto img').forEach((img, i) => {
+        img.src = fotos[i];
+        img.alt = `${titulo || 'Foto'} · foto ${i + 1} de ${fotos.length}`;
+    });
+
+    visor.el = el;
+    visor.fotos = fotos;
+    visor.focoPrevio = document.activeElement;
+    // Si hay un <dialog> modal abierto, el visor va DENTRO de él para quedar encima (capa superior)
+    visor.dialogo = [...document.querySelectorAll('dialog[open]')].pop() || null;
+    (visor.dialogo || document.body).appendChild(el);
+    if (visor.dialogo) {
+        visor.dialogo.addEventListener('close', alCerrarDialogoDelVisor);
+        visor.dialogo.addEventListener('cancel', bloquearCancelDelDialogo);
+    }
+    document.documentElement.classList.add('visor-abierto');
+
+    el.addEventListener('click', clicEnVisor);
+    const pista = el.querySelector('.visor-pista');
+    pista.addEventListener('pointerdown', inicioArrastreVisor);
+    pista.addEventListener('pointermove', movimientoArrastreVisor);
+    pista.addEventListener('pointerup', finArrastreVisor);
+    pista.addEventListener('pointercancel', finArrastreVisor);
+
+    // Un paso en el historial: "Atrás" (botón o gesto) cierra el visor en vez de salir de la página
+    history.pushState({ troqlyVisor: true }, '', location.href);
+    visor.conHistorial = true;
+
+    irAFotoVisor(indice, false);
+    requestAnimationFrame(() => el.classList.add('is-visible'));
+    el.querySelector('.visor-cerrar').focus({ preventScroll: true });
+}
+
+function irAFotoVisor(i, animar = true) {
+    if (!visor.el) return;
+    const n = visor.fotos.length;
+    visor.indice = Math.max(0, Math.min(n - 1, Number(i) || 0));
+    const pista = visor.el.querySelector('.visor-pista');
+    pista.classList.toggle('sin-animacion', !animar);
+    pista.style.transform = `translateX(${-visor.indice * 100}%)`;
+    visor.el.querySelectorAll('.visor-puntos span').forEach((p, k) => p.classList.toggle('is-activo', k === visor.indice));
+    const anterior = visor.el.querySelector('.visor-anterior');
+    const siguiente = visor.el.querySelector('.visor-siguiente');
+    anterior.hidden = visor.indice === 0;
+    siguiente.hidden = visor.indice === n - 1;
+    if (document.activeElement?.hidden) (anterior.hidden ? siguiente : anterior).focus({ preventScroll: true });
+    if (document.activeElement?.hidden) visor.el.querySelector('.visor-cerrar').focus({ preventScroll: true });
+    visor.el.querySelector('.visor-estado').textContent = n > 1 ? `Foto ${visor.indice + 1} de ${n}` : '';
+}
+
+function clicEnVisor(e) {
+    if (visor.ignorarClic) { visor.ignorarClic = false; return; } // fue un arrastre, no un clic
+    if (e.target.closest('.visor-cerrar')) { cerrarVisor(); return; }
+    if (e.target.closest('.visor-anterior')) { irAFotoVisor(visor.indice - 1); return; }
+    if (e.target.closest('.visor-siguiente')) { irAFotoVisor(visor.indice + 1); return; }
+    if (e.target.tagName === 'IMG') return; // tocar la foto no cierra
+    cerrarVisor();                          // tocar el fondo oscuro sí
+}
+
+// ---- Deslizar (dedo o mouse) ----
+function inicioArrastreVisor(e) {
+    if (e.button !== 0 || visor.fotos.length < 2) return;
+    visor.arrastre = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), dx: 0, horizontal: null };
+}
+
+function movimientoArrastreVisor(e) {
+    const a = visor.arrastre;
+    if (!a || e.pointerId !== a.id) return;
+    const dx = e.clientX - a.x;
+    const dy = e.clientY - a.y;
+    if (a.horizontal === null) {
+        if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+        a.horizontal = Math.abs(dx) > Math.abs(dy);
+        if (!a.horizontal) { visor.arrastre = null; return; }
+        // La captura se pide hasta que de verdad es un arrastre: un toque simple sigue siendo clic
+        e.currentTarget.setPointerCapture(e.pointerId);
+        e.currentTarget.classList.add('sin-animacion');
+    }
+    const alBorde = (dx > 0 && visor.indice === 0) || (dx < 0 && visor.indice === visor.fotos.length - 1);
+    a.dx = alBorde ? dx * 0.35 : dx; // resistencia en la primera y la última
+    e.currentTarget.style.transform = `translateX(calc(${-visor.indice * 100}% + ${a.dx}px))`;
+}
+
+function finArrastreVisor(e) {
+    const a = visor.arrastre;
+    if (!a || e.pointerId !== a.id) return;
+    visor.arrastre = null;
+    if (!a.horizontal) return;
+    visor.ignorarClic = true;
+    setTimeout(() => { visor.ignorarClic = false; }, 0);
+    const ancho = e.currentTarget.clientWidth || window.innerWidth;
+    const rapido = Math.abs(a.dx) / Math.max(1, performance.now() - a.t) > 0.45;
+    let destino = visor.indice;
+    if (e.type !== 'pointercancel' && (Math.abs(a.dx) > ancho * 0.18 || (rapido && Math.abs(a.dx) > 20))) {
+        destino += a.dx < 0 ? 1 : -1;
+    }
+    irAFotoVisor(destino, true);
+}
+
+// ---- Teclado: Escape, flechas y Tab dentro del visor ----
+document.addEventListener('keydown', (e) => {
+    if (!visor.el) return;
+    if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation(); // que no cierre también el diálogo de abajo
+        cerrarVisor();
+    } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        irAFotoVisor(visor.indice - 1);
+    } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        irAFotoVisor(visor.indice + 1);
+    } else if (e.key === 'Tab') {
+        const botones = [...visor.el.querySelectorAll('button')].filter(b => !b.hidden);
+        const i = botones.indexOf(document.activeElement);
+        e.preventDefault();
+        const siguiente = e.shiftKey ? (i <= 0 ? botones.length - 1 : i - 1) : (i + 1) % botones.length;
+        botones[siguiente]?.focus();
+    }
+}, true);
+
+function bloquearCancelDelDialogo(e) {
+    if (visor.el) e.preventDefault();
+}
+
+function alCerrarDialogoDelVisor() {
+    cerrarVisor();
+}
+
+// Quita el visor del DOM y limpia todo lo que dejó (fondo, bloqueo de scroll, listeners). No toca el historial.
+function desmontarVisor() {
+    if (!visor.el) return;
+    visor.el.remove();
+    visor.el = null;
+    visor.arrastre = null;
+    visor.ignorarClic = false;
+    document.documentElement.classList.remove('visor-abierto');
+    if (visor.dialogo) {
+        visor.dialogo.removeEventListener('close', alCerrarDialogoDelVisor);
+        visor.dialogo.removeEventListener('cancel', bloquearCancelDelDialogo);
+        visor.dialogo = null;
+    }
+    const foco = visor.focoPrevio;
+    visor.focoPrevio = null;
+    if (foco && foco.isConnected && typeof foco.focus === 'function') foco.focus({ preventScroll: true });
+}
+
+// Cierre normal (X, fondo, Escape, navegación). Si el visor agregó un paso al historial, se regresa.
+// Devuelve una promesa que se cumple cuando el historial ya quedó como antes de abrirlo.
+function cerrarVisor() {
+    const conHistorial = visor.conHistorial;
+    visor.conHistorial = false;
+    desmontarVisor();
+    if (!conHistorial || !(history.state && history.state.troqlyVisor)) return Promise.resolve();
+    return new Promise(resolve => {
+        const listo = () => { if (visor.esperandoAtras === listo) visor.esperandoAtras = null; resolve(); };
+        visor.esperandoAtras = listo;
+        history.back();
+        setTimeout(listo, 700); // por si el navegador no avisa
+    });
+}
+
+// Botón o gesto "Atrás": si el visor está abierto, solo se cierra
+window.addEventListener('popstate', () => {
+    if (visor.esperandoAtras) { visor.esperandoAtras(); return; }
+    if (visor.el) {
+        visor.conHistorial = false;
+        desmontarVisor();
+    }
+});
+
+// Salir de la página o volver a ella desde la caché del navegador: nunca queda el fondo oscuro pegado
+window.addEventListener('pagehide', () => { visor.conHistorial = false; desmontarVisor(); });
+window.addEventListener('pageshow', () => { if (visor.el) { visor.conHistorial = false; desmontarVisor(); } });
+
+// Si se recargó con el visor abierto, el paso del historial se limpia: la página siempre empieza sin visor
+if (history.state && history.state.troqlyVisor) history.replaceState(null, '', location.href);
 /* -- Fin nuevo --------------------------------- */

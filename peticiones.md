@@ -136,3 +136,14 @@ Nuevo 30 de Noviembre
 - **Probar notificaciones en el panel de admin** (6 de diciembre, v9): pestaña nueva, solo para el admin. Se eligen los tipos (o todos), la cantidad por tipo (1 a 10), si llevan botón de acción y si salen en orden mezclado. Usan la misma cola que las notificaciones reales, pero solo se ven en ese navegador: no se guardan en la base. El botón "Quitar todas" vacía la cola.
 - Arreglo: las notificaciones de tipo *Revisión* y *Moderación* usaban las clases `.aviso-revision` y `.aviso-moderacion`, que ya existían para otras cajas y les pasaban estilos de más. Ahora las clases son `aviso-tipo-*`. CSS/JS a `?v=9`.
 <!-- -- Fin nuevo --------------------------------- -->
+
+<!-- -- Nuevo ------------------------------------- -->
+# Galería de fotos y visor (6 de diciembre, v10)
+
+- **Máximo 5 fotos por artículo** [resuelto]: una principal y hasta 4 secundarias. Lo revisan el navegador (deja de agregar al llegar a 5 y avisa cuáles no entraron) y el servidor (`maxImagenesArticulo()` en `api.php`; antes eran 20).
+- **Las fotos no se pierden al actualizar** [resuelto]: al editar un artículo desde *Mi perfil* ahora también se editan sus fotos (quitar, elegir la principal y agregar nuevas, sin pasar de 5). Se guarda todo en una sola transacción: si algo falla, el artículo y sus fotos quedan como estaban. Las fotos que se quitan se borran del disco o de la base solo después de guardar. Una foto que no es de ese artículo se rechaza. Funciona igual en XAMPP/Docker (disco) y en Render (fotos dentro de la base).
+- **Visor de fotos (lightbox)** [resuelto]: tocar cualquier foto (vista previa al publicar, tarjeta del inicio, *Mi perfil*, editar, proponer trueque, panel y chat) la abre en grande con fondo oscuro. Se pasa de foto con flechas, con ← → o deslizando con el dedo; abajo salen puntos que marcan cuál es y cuántas hay (sin miniaturas).
+- **Cierre del visor** [resuelto]: con la X, tocando fuera de la foto, Escape, el botón o gesto *Atrás* (agrega un paso al historial y lo quita al cerrar), al abrir una notificación o cambiar de sección, y al recargar siempre empieza cerrado. Al cerrarse se quita del DOM y se devuelve el scroll.
+- La API de inicio, panel y perfil ahora manda la lista `imagenes` de cada artículo. No hace falta migración de base.
+- Respaldo: `_respaldo_2026-12-06/*_antes_galeria.*`. CSS/JS a `?v=10`.
+<!-- -- Fin nuevo --------------------------------- -->

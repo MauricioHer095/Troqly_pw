@@ -70,6 +70,9 @@ function handleGet() {
         while ($row = $result->fetch_assoc()) {
             $articulos[] = $row;
         }
+        // -- Nuevo -------------------------------------
+        agregarListaImagenes($conn, $articulos); // (v10) todas las fotos, para el visor
+        // -- Fin nuevo ---------------------------------
         echo json_encode(["status" => "success", "articulos" => $articulos]);
         $conn->close();
         return;
@@ -131,6 +134,9 @@ function handleGet() {
             $articulos[] = $row;
         }
         $stmt->close();
+        // -- Nuevo -------------------------------------
+        agregarListaImagenes($conn, $articulos); // (v10) fotos de cada artículo (miniatura, visor y edición)
+        // -- Fin nuevo ---------------------------------
 
         echo json_encode(["status" => "success", "perfil" => $perfil, "articulos" => $articulos]);
         $conn->close();
@@ -168,6 +174,9 @@ function handleGet() {
             $articulos[] = $row;
         }
         $stmt->close();
+        // -- Nuevo -------------------------------------
+        agregarListaImagenes($conn, $articulos); // (v10) para abrir las fotos en el visor
+        // -- Fin nuevo ---------------------------------
 
         $pendientes = (int)$conn->query("SELECT COUNT(*) AS total FROM articulos WHERE estado_revision = 'pendiente'")->fetch_assoc()['total'];
 
@@ -664,6 +673,15 @@ function handlePost($data) {
     }
     // -- Nuevo -------------------------------------
     // (v6) Apelar una advertencia (FormData: advertencia_id, justificacion, evidencia opcional)
+    // -- Nuevo -------------------------------------
+    // (v10) Editar mi artículo con sus fotos (multipart): quitar, reordenar y agregar, máximo 5
+    if ($action === 'editar_mi_articulo') {
+        editarMiArticuloConImagenes($conn, $data);
+        $conn->close();
+        return;
+    }
+    // -- Fin nuevo ---------------------------------
+
     if ($action === 'apelar') {
         crearApelacion($conn, $data);
         $conn->close();
@@ -1414,9 +1432,7 @@ function carpetaUploads() {
 // Junta los archivos de imagen_principal e imagenes_secundarias[] en una sola lista validada.
 // Devuelve [lista, error]. Cada elemento: tmp, tamano, extension, es_principal
 function validarImagenesSubidas() {
-    $tipos = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp', 'image/gif' => 'gif'];
-    $limiteTotal = 10 * 1024 * 1024;
-    $maxArchivos = 20;
+    $maxArchivos = maxImagenesArticulo(); // (v10) antes 20
     $archivos = [];
 
     if (!empty($_FILES['imagen_principal']) && $_FILES['imagen_principal']['error'] !== UPLOAD_ERR_NO_FILE) {
@@ -1435,7 +1451,43 @@ function validarImagenesSubidas() {
         }
     }
 
-    if (count($archivos) > $maxArchivos) return [[], "Puedes subir máximo $maxArchivos imágenes"];
+    // -- Nuevo -------------------------------------
+    // (v10) La revisión de cada archivo se movió a validarListaImagenes() para usarla también al editar
+    [$lista, $error] = validarListaImagenes($archivos, $maxArchivos);
+    if ($error) return [[], $error];
+
+    // Si no mandaron principal, la primera secundaria pasa a ser la principal
+    if ($lista && !array_filter($lista, fn($x) => $x['es_principal'])) $lista[0]['es_principal'] = 1;
+    return [$lista, null];
+}
+
+function maxImagenesArticulo() {
+    return 5;
+}
+
+// Archivos de un input múltiple (name="campo[]") en el mismo formato que los demás
+function archivosDeCampo($campo) {
+    $archivos = [];
+    if (empty($_FILES[$campo]) || !is_array($_FILES[$campo]['name'])) return $archivos;
+    foreach ($_FILES[$campo]['name'] as $i => $nombre) {
+        if ($_FILES[$campo]['error'][$i] === UPLOAD_ERR_NO_FILE) continue;
+        $archivos[] = [
+            'name' => $nombre,
+            'tmp_name' => $_FILES[$campo]['tmp_name'][$i],
+            'error' => $_FILES[$campo]['error'][$i],
+            'size' => $_FILES[$campo]['size'][$i],
+            'es_principal' => 0
+        ];
+    }
+    return $archivos;
+}
+
+// Revisa tipo real, tamaño y cantidad. Devuelve [lista, error]
+function validarListaImagenes($archivos, $maxArchivos) {
+    $tipos = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp', 'image/gif' => 'gif'];
+    $limiteTotal = 10 * 1024 * 1024;
+    if (count($archivos) > $maxArchivos) return [[], "Un artículo puede tener máximo $maxArchivos imágenes"];
+// -- Fin nuevo ---------------------------------
 
     $total = 0;
     $finfo = new finfo(FILEINFO_MIME_TYPE);
@@ -1458,10 +1510,7 @@ function validarImagenesSubidas() {
         $lista[] = ['tmp' => $a['tmp_name'], 'tamano' => (int)$a['size'], 'extension' => $tipos[$mime], 'mime' => $mime, 'es_principal' => $a['es_principal']]; // (v8) + mime
     }
     if ($total > $limiteTotal) return [[], "Las imágenes suman más de 10 MB"];
-
-    // Si no mandaron principal, la primera secundaria pasa a ser la principal
-    if ($lista && !array_filter($lista, fn($x) => $x['es_principal'])) $lista[0]['es_principal'] = 1;
-    return [$lista, null];
+    return [$lista, null]; // (v10) la principal se decide en quien llama
 }
 
 // Mueve las imágenes ya validadas a uploads/articulos y las registra. Devuelve las rutas guardadas.
@@ -1473,19 +1522,7 @@ function guardarImagenesArticulo($conn, $idArticulo, $lista) {
     $guardadas = [];
     $stmt = $conn->prepare("INSERT INTO imagenes_articulo (articulo_id, ruta, es_principal, orden, tamano_bytes) VALUES (?, ?, ?, ?, ?)");
     foreach ($lista as $orden => $img) {
-        // -- Nuevo -------------------------------------
-        // (v8) En Render el disco se borra al dormirse el servidor: la imagen se guarda dentro de la base
-        if (imagenesEnBD()) {
-            $ruta = guardarArchivoEnBD($conn, $img['tmp'], $img['mime'], $img['tamano']);
-        } else {
-        // -- Fin nuevo ---------------------------------
-        // Nombre aleatorio: nunca se usa el nombre que mandó el usuario
-        $nombre = bin2hex(random_bytes(16)) . '.' . $img['extension'];
-        if (!move_uploaded_file($img['tmp'], "$carpeta/$nombre")) {
-            throw new RuntimeException("No se pudo guardar una imagen");
-        }
-        $ruta = "uploads/articulos/$nombre";
-        } // (v8) fin del modo disco
+        $ruta = guardarArchivoImagenArticulo($conn, $img); // (v10) se movió a su propia función
         $guardadas[] = $ruta;
         $stmt->bind_param("isiii", $idArticulo, $ruta, $img['es_principal'], $orden, $img['tamano']);
         $stmt->execute();
@@ -1493,6 +1530,39 @@ function guardarImagenesArticulo($conn, $idArticulo, $lista) {
     $stmt->close();
     return $guardadas;
 }
+
+// -- Nuevo -------------------------------------
+// (v10) Guarda UNA imagen ya validada (en disco o en la base) y devuelve su ruta pública
+function guardarArchivoImagenArticulo($conn, $img) {
+    // (v8) En Render el disco se borra al dormirse el servidor: la imagen se guarda dentro de la base
+    if (imagenesEnBD()) {
+        return guardarArchivoEnBD($conn, $img['tmp'], $img['mime'], $img['tamano']);
+    }
+    $carpeta = carpetaUploads();
+    if (!is_dir($carpeta) && !mkdir($carpeta, 0755, true)) {
+        throw new RuntimeException("No se pudo crear la carpeta de imágenes");
+    }
+    // Nombre aleatorio: nunca se usa el nombre que mandó el usuario
+    $nombre = bin2hex(random_bytes(16)) . '.' . $img['extension'];
+    if (!move_uploaded_file($img['tmp'], "$carpeta/$nombre")) {
+        throw new RuntimeException("No se pudo guardar una imagen");
+    }
+    return "uploads/articulos/$nombre";
+}
+
+// Agrega a cada artículo la lista completa de sus fotos (principal primero). Una sola consulta.
+function agregarListaImagenes($conn, array &$articulos) {
+    $ids = array_values(array_unique(array_map(fn($a) => (int)$a['id'], $articulos)));
+    $mapa = [];
+    if ($ids) {
+        $res = $conn->query("SELECT articulo_id, ruta FROM imagenes_articulo WHERE articulo_id IN (" . implode(',', $ids) . ")
+                             ORDER BY articulo_id, es_principal DESC, orden ASC, id ASC");
+        while ($r = $res->fetch_assoc()) $mapa[(int)$r['articulo_id']][] = $r['ruta'];
+    }
+    foreach ($articulos as &$a) $a['imagenes'] = $mapa[(int)$a['id']] ?? [];
+    unset($a);
+}
+// -- Fin nuevo ---------------------------------
 
 function borrarArchivosImagen($rutas, $conn = null) { // (v8) + $conn para borrar las guardadas en la base
     foreach ($rutas as $ruta) {
@@ -2429,6 +2499,133 @@ function editarMiArticulo($data) {
         "admin.html?tab=articulos&articulo=$id", 'Revisar artículo');
     echo json_encode(["status" => "success", "mensaje" => "Cambios guardados. Tu artículo volvió a revisión y aparecerá en el inicio cuando un moderador lo apruebe."]);
     $conn->close();
+}
+// -- Fin nuevo ---------------------------------
+
+// -- Nuevo -------------------------------------
+// (v10) POST editar_mi_articulo (multipart). Campos: id, titulo, categoria, descripcion,
+// orden = JSON con el orden final de las fotos: [{"tipo":"actual","ruta":"..."}, {"tipo":"nueva","indice":0}, ...]
+// y los archivos nuevos en imagenes_nuevas[]. La primera foto del orden queda como principal.
+// Todo va en una transacción: si algo falla, el artículo y sus fotos quedan como estaban.
+function editarMiArticuloConImagenes($conn, $data) {
+    if (!haySesion()) return responder(401, ["status" => "error", "mensaje" => "Debes iniciar sesión"]);
+    $idUsuario = (int)$_SESSION['usuario']['id'];
+    $id = (int)($data['id'] ?? 0);
+    $titulo = trim($data['titulo'] ?? '');
+    $descripcion = trim($data['descripcion'] ?? '');
+    $categoria = trim($data['categoria'] ?? '');
+
+    $error = validarDatosArticulo($titulo, $descripcion, $categoria);
+    if ($error) return responder(400, ["status" => "error", "mensaje" => $error]);
+
+    $stmt = $conn->prepare("SELECT titulo, descripcion, categoria, estado FROM articulos WHERE id = ? AND usuario_id = ?");
+    $stmt->bind_param("ii", $id, $idUsuario);
+    $stmt->execute();
+    $art = $stmt->get_result()->fetch_assoc();
+    $stmt->close();
+    if (!$art) return responder(400, ["status" => "error", "mensaje" => "El artículo no existe o no es tuyo"]);
+    if ($art['estado'] !== 'disponible') {
+        return responder(400, ["status" => "error", "mensaje" => "No puedes editar un artículo que está en proceso de trueque o ya se intercambió"]);
+    }
+
+    $max = maxImagenesArticulo();
+    $actuales = imagenesDeArticulo($conn, $id);
+    $orden = json_decode((string)($data['orden'] ?? ''), true);
+    if (!is_array($orden)) return responder(400, ["status" => "error", "mensaje" => "No se recibió el orden de las fotos"]);
+    if (count($orden) > $max) return responder(400, ["status" => "error", "mensaje" => "Un artículo puede tener máximo $max imágenes"]);
+
+    [$nuevas, $error] = validarListaImagenes(archivosDeCampo('imagenes_nuevas'), $max);
+    if ($error) return responder(400, ["status" => "error", "mensaje" => $error]);
+
+    $final = [];
+    $usadasActuales = [];
+    $usadasNuevas = [];
+    foreach ($orden as $item) {
+        $tipo = is_array($item) ? ($item['tipo'] ?? '') : '';
+        if ($tipo === 'actual') {
+            $ruta = (string)($item['ruta'] ?? '');
+            // Solo se aceptan fotos que ya son de ESTE artículo (no rutas inventadas ni de otros)
+            if (!in_array($ruta, $actuales, true) || isset($usadasActuales[$ruta])) {
+                return responder(400, ["status" => "error", "mensaje" => "Una de las fotos no pertenece a este artículo"]);
+            }
+            $usadasActuales[$ruta] = true;
+            $final[] = ['ruta' => $ruta];
+        } elseif ($tipo === 'nueva') {
+            $k = (int)($item['indice'] ?? -1);
+            if (!isset($nuevas[$k]) || isset($usadasNuevas[$k])) {
+                return responder(400, ["status" => "error", "mensaje" => "No se pudo recibir una de las fotos nuevas"]);
+            }
+            $usadasNuevas[$k] = true;
+            $final[] = ['nueva' => $k];
+        } else {
+            return responder(400, ["status" => "error", "mensaje" => "El orden de las fotos no es válido"]);
+        }
+    }
+    if (count($usadasNuevas) !== count($nuevas)) {
+        return responder(400, ["status" => "error", "mensaje" => "No se pudo recibir una de las fotos nuevas"]);
+    }
+
+    $quitadas = array_values(array_filter($actuales, fn($r) => !isset($usadasActuales[$r])));
+    $ordenActuales = array_values(array_map(fn($f) => $f['ruta'], array_filter($final, fn($f) => isset($f['ruta']))));
+    $mismasFotos = !$nuevas && !$quitadas && $ordenActuales === $actuales;
+    $mismosDatos = $art['titulo'] === $titulo && $art['descripcion'] === $descripcion && $art['categoria'] === $categoria;
+    if ($mismasFotos && $mismosDatos) return responder(400, ["status" => "error", "mensaje" => "No cambiaste nada"]);
+
+    $guardadas = [];
+    try {
+        $conn->begin_transaction();
+        $stmt = $conn->prepare("UPDATE articulos SET titulo = ?, descripcion = ?, categoria = ?, estado_revision = 'pendiente',
+                                       revisado_por = NULL, fecha_revision = NULL, fecha_edicion = NOW()
+                                WHERE id = ? AND usuario_id = ?");
+        $stmt->bind_param("sssii", $titulo, $descripcion, $categoria, $id, $idUsuario);
+        $stmt->execute();
+        $stmt->close();
+
+        if ($quitadas) {
+            $stmt = $conn->prepare("DELETE FROM imagenes_articulo WHERE articulo_id = ? AND ruta = ?");
+            foreach ($quitadas as $ruta) {
+                $stmt->bind_param("is", $id, $ruta);
+                $stmt->execute();
+            }
+            $stmt->close();
+        }
+
+        $upd = $conn->prepare("UPDATE imagenes_articulo SET orden = ?, es_principal = ? WHERE articulo_id = ? AND ruta = ?");
+        $ins = $conn->prepare("INSERT INTO imagenes_articulo (articulo_id, ruta, es_principal, orden, tamano_bytes) VALUES (?, ?, ?, ?, ?)");
+        foreach ($final as $pos => $f) {
+            $principal = $pos === 0 ? 1 : 0;
+            if (isset($f['ruta'])) {
+                $upd->bind_param("iiis", $pos, $principal, $id, $f['ruta']);
+                $upd->execute();
+            } else {
+                $img = $nuevas[$f['nueva']];
+                $ruta = guardarArchivoImagenArticulo($conn, $img);
+                $guardadas[] = $ruta;
+                $ins->bind_param("isiii", $id, $ruta, $principal, $pos, $img['tamano']);
+                $ins->execute();
+            }
+        }
+        $upd->close();
+        $ins->close();
+
+        registrarEvento($conn, 'staff', null, 'revision',
+            "Artículo editado, revísalo otra vez: «" . $titulo . "» de " . $_SESSION['usuario']['nombre'],
+            "admin.html?tab=articulos&articulo=$id", 'Revisar artículo');
+        $conn->commit();
+    } catch (Throwable $e) {
+        $conn->rollback();
+        borrarArchivosImagen($guardadas, $conn);
+        error_log('Troqly editar_mi_articulo: ' . $e->getMessage());
+        return responder(500, ["status" => "error", "mensaje" => "Error al guardar los cambios"]);
+    }
+    // Los archivos de las fotos quitadas se borran hasta que todo quedó guardado
+    borrarArchivosImagen($quitadas, $conn);
+
+    echo json_encode([
+        "status" => "success",
+        "mensaje" => "Cambios guardados. Tu artículo volvió a revisión y aparecerá en el inicio cuando un moderador lo apruebe.",
+        "imagenes" => imagenesDeArticulo($conn, $id)
+    ]);
 }
 // -- Fin nuevo ---------------------------------
 

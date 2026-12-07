@@ -1108,3 +1108,118 @@ input.is-valid:not([type="checkbox"]) { border: 2px solid #22c55e; background-co
 .pruebas-resumen { font-size: 0.85rem; color: var(--gris-texto); margin: 0; }
 .pruebas-botones { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 /* -- Fin nuevo --------------------------------- */
+
+/* -- Nuevo ------------------------------------- */
+/* ==========================================================================
+   v10: GALERÍA (máximo 5 fotos) Y VISOR DE FOTOS
+   ========================================================================== */
+/* Lo que abre el visor: un botón que cubre la foto (sirve con mouse, dedo y teclado) */
+[data-visor] { cursor: zoom-in; }
+.visor-disparador {
+    position: absolute; inset: 0; display: block; width: 100%; height: 100%;
+    padding: 0; border: 0; background: none; color: inherit; font: inherit;
+}
+.visor-disparador img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.visor-disparador:focus-visible { outline: 3px solid var(--verde); outline-offset: -3px; }
+.imagen-principal-preview .visor-disparador { position: static; height: auto; }
+.imagen-principal-preview .visor-disparador img { position: static; }
+.visor-disparador.miniatura-tabla { position: relative; overflow: hidden; width: 56px; height: 56px; }
+
+.foto-contador {
+    position: absolute; right: 0.5rem; bottom: 0.5rem; pointer-events: none;
+    background: rgba(15, 23, 42, 0.72); color: var(--blanco); font-size: 0.72rem; font-weight: 600;
+    padding: 0.15rem 0.5rem; border-radius: var(--radio-pill);
+}
+
+/* Perfil: miniatura en "Mis artículos" */
+.item-articulo-con-foto { justify-content: flex-start; }
+.item-articulo-con-foto > div:not(.item-articulo-acciones) { flex: 1 1 auto; }
+.item-articulo-foto {
+    position: relative; flex: 0 0 56px; width: 56px; height: 56px; border-radius: var(--radio);
+    overflow: hidden; background: var(--fondo-gris);
+}
+.item-articulo-foto .foto-contador { right: 3px; bottom: 3px; padding: 0 0.35rem; font-size: 0.65rem; }
+.item-articulo-sin-foto { display: flex; align-items: center; justify-content: center; font-size: 0.62rem; color: var(--gris-texto); text-align: center; }
+
+/* Perfil: fotos al editar un artículo */
+.fotos-editor-fieldset { margin: 0.75rem 0 0; padding: 0; min-width: 0; }
+.fotos-editor-fieldset legend { font-size: 0.85rem; color: var(--gris-texto); padding: 0; margin-bottom: 0.3rem; }
+.fotos-editor-fieldset .perfil-ayuda { margin-bottom: 0.6rem; }
+.fotos-editor-cuenta { font-size: 0.78rem; margin-left: 0.25rem; }
+.fotos-editor-cuenta.is-excedido { color: var(--rojo-oscuro); font-weight: 700; }
+.fotos-editor { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 0.5rem; }
+.foto-editor {
+    position: relative; aspect-ratio: 1; margin: 0; border-radius: var(--radio); overflow: hidden;
+    border: 1px solid var(--borde); background: var(--fondo-gris);
+}
+.foto-editor.is-principal { border: 2px solid var(--verde); }
+.foto-editor-etiqueta, .foto-editor-principal {
+    position: absolute; left: 0; right: 0; bottom: 0; border: 0; padding: 0.25rem 0;
+    font-size: 0.68rem; font-weight: 700; text-align: center; color: var(--blanco);
+}
+.foto-editor-etiqueta { background: var(--verde); pointer-events: none; }
+.foto-editor-principal { background: rgba(15, 23, 42, 0.72); cursor: pointer; }
+.foto-editor-principal:hover { background: var(--verde-oscuro); }
+.foto-editor-nueva {
+    position: absolute; top: 4px; left: 4px; pointer-events: none;
+    background: var(--ambar); color: #1f1300; font-size: 0.62rem; font-weight: 700;
+    padding: 0.05rem 0.4rem; border-radius: var(--radio-pill);
+}
+
+/* ---------- Visor (lightbox) ---------- */
+html.visor-abierto, html.visor-abierto body { overflow: hidden; }
+.visor {
+    position: fixed; inset: 0; z-index: 250;   /* debajo de las notificaciones (300) para poder abrirlas */
+    background: rgba(8, 12, 20, 0.9); color: var(--blanco);
+    opacity: 0; transition: opacity 0.2s ease; overscroll-behavior: contain;
+}
+.visor.is-visible { opacity: 1; }
+.visor-pista {
+    display: flex; height: 100%; touch-action: pan-y pinch-zoom;
+    transition: transform 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.visor-pista.sin-animacion { transition: none; }
+.visor-foto {
+    flex: 0 0 100%; min-width: 0; height: 100%;
+    display: flex; align-items: center; justify-content: center;
+    padding: 4rem 4.75rem 3.5rem;
+}
+.visor-foto img {
+    max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 6px;
+    user-select: none; -webkit-user-drag: none; cursor: default;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45); background: rgba(255, 255, 255, 0.04);
+}
+.visor-cerrar, .visor-flecha {
+    position: absolute; display: flex; align-items: center; justify-content: center;
+    width: 44px; height: 44px; border: 0; border-radius: 50%; padding: 0 0 0.15rem;
+    background: rgba(255, 255, 255, 0.14); color: var(--blanco); line-height: 1; cursor: pointer;
+    transition: background 0.15s;
+}
+.visor-cerrar:hover, .visor-flecha:hover { background: rgba(255, 255, 255, 0.26); }
+.visor-cerrar:focus-visible, .visor-flecha:focus-visible { outline: 3px solid var(--blanco); outline-offset: 2px; }
+.visor-cerrar { top: max(0.75rem, env(safe-area-inset-top)); right: 0.75rem; font-size: 1.9rem; }
+.visor-flecha { top: 50%; transform: translateY(-50%); font-size: 2.2rem; }
+.visor-anterior { left: 0.75rem; }
+.visor-siguiente { right: 0.75rem; }
+.visor-flecha[hidden], .visor-una .visor-flecha, .visor-una .visor-puntos { display: none; }
+/* Puntos tipo Instagram: cuál foto es y cuántas hay (sin miniaturas) */
+.visor-puntos {
+    position: absolute; left: 0; right: 0; bottom: max(1.25rem, env(safe-area-inset-bottom));
+    display: flex; justify-content: center; gap: 7px; pointer-events: none;
+}
+.visor-puntos span {
+    width: 7px; height: 7px; border-radius: 50%; background: rgba(255, 255, 255, 0.38);
+    transition: background 0.2s, transform 0.2s;
+}
+.visor-puntos span.is-activo { background: var(--blanco); transform: scale(1.3); }
+
+@media (max-width: 640px) {
+    .visor-foto { padding: 3.75rem 0.5rem 3.25rem; }
+    .visor-flecha { width: 38px; height: 38px; font-size: 1.9rem; background: rgba(0, 0, 0, 0.4); }
+    .visor-anterior { left: 0.4rem; }
+    .visor-siguiente { right: 0.4rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .visor, .visor-pista, .visor-puntos span { transition: none; }
+}
+/* -- Fin nuevo --------------------------------- */
