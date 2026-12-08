@@ -6,6 +6,24 @@
 // - Render + TiDB Cloud: las variables se ponen en el panel de Render (Environment). TiDB pide
 //   puerto 4000 y conexión cifrada (TLS), por eso existen DB_PORT y DB_SSL.
 // Las contraseñas reales nunca se escriben en este archivo.
+// -- Nuevo -------------------------------------
+// (U3-P2) En XAMPP no hay panel de variables de entorno: si existe un archivo .env junto a este
+// archivo, se cargan sus valores (CLAVE=valor). Nunca reemplaza variables que ya vengan del
+// servidor (Render o Docker). El .env no se sube a GitHub (.gitignore) y Apache lo bloquea (.htaccess).
+(function () {
+    $archivo = __DIR__ . '/.env';
+    if (!is_readable($archivo)) return;
+    foreach (file($archivo, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) as $linea) {
+        $linea = trim($linea);
+        if ($linea === '' || $linea[0] === '#' || strpos($linea, '=') === false) continue;
+        [$clave, $valor] = array_map('trim', explode('=', $linea, 2));
+        if (!preg_match('/^[A-Z][A-Z0-9_]*$/', $clave)) continue;
+        $valor = trim($valor, "\"'");
+        if (getenv($clave) === false) putenv("$clave=$valor");
+    }
+})();
+// -- Fin nuevo ---------------------------------
+
 function variableEntorno($nombre, $respaldo) {
     $valor = getenv($nombre);
     return ($valor === false || $valor === '') ? $respaldo : $valor;

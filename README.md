@@ -28,6 +28,9 @@ Plataforma web de **trueque sin dinero**: publicas un artículo, otros usuarios 
 ## Correrlo en tu computadora
 - **XAMPP:** copia la carpeta a `C:\xampp\htdocs\pw1`, importa `db.sql` en phpMyAdmin y abre `http://localhost/pw1/`.
 - **Docker:** en `despliegue/`, copia `.env.example` como `.env`, cambia las contraseñas y ejecuta `docker compose up -d --build`. Abre `http://localhost/`.
+<!-- -- Nuevo ------------------------------------- -->
+- **Variables de entorno en XAMPP (opcional):** copia `.env.example` (el de la raíz) como `.env` y cambia los valores; `config.php` lo lee solo. Sin `.env` usa `localhost`, `root` sin contraseña y `troqly_pw`. El `.env` nunca se sube a GitHub.
+<!-- -- Fin nuevo --------------------------------- -->
 
 ## Publicarlo en Render + TiDB Cloud
 Render no tiene MySQL, así que la base vive en **TiDB Cloud Starter** (gratis y compatible con MySQL).
@@ -40,4 +43,4 @@ Render no tiene MySQL, así que la base vive en **TiDB Cloud Starter** (gratis y
 **Detalles del plan gratis de Render:** el servidor se duerme tras 15 minutos sin visitas y tarda cerca de un minuto en despertar; al despertar, las sesiones abiertas se cierran. Por eso las imágenes se guardan dentro de la base (`archivos_bd`, máximo 5 MB por imagen) y no en el disco.
 
 ## Seguridad
-Sentencias preparadas en todas las consultas, `escapeHtml()` contra XSS, permisos revisados en el servidor con el usuario de la sesión, conexión cifrada (TLS) a la base, cookies de sesión `HttpOnly`/`Secure`/`SameSite=Lax` y bloqueo de `config.php`, `.sql`, `.md` y archivos ocultos.
+Sentencias preparadas en todas las consultas, `escapeHtml()` contra XSS, permisos revisados en el servidor con el usuario de la sesión, conexión cifrada (TLS) a la base, cookies de sesión `HttpOnly`/`Secure`/`SameSite=Lax`, HTTPS obligatorio (redirección 301 y HSTS) y bloqueo de `config.php`, `.sql`, `.md` y archivos ocultos.

@@ -376,6 +376,9 @@ function handleGet() {
     }
     // -- Fin nuevo ---------------------------------
 
+    // -- Nuevo -------------------------------------
+    http_response_code(400); // (U3-P2) una acción inexistente es un error del cliente, no un 200
+    // -- Fin nuevo ---------------------------------
     echo json_encode(["status" => "error", "mensaje" => "Acción GET no válida"]);
     $conn->close();
 }
@@ -690,6 +693,9 @@ function handlePost($data) {
     // -- Fin nuevo ---------------------------------
     // -- Fin nuevo ---------------------------------
 
+    // -- Nuevo -------------------------------------
+    http_response_code(400); // (U3-P2) una acción inexistente es un error del cliente, no un 200
+    // -- Fin nuevo ---------------------------------
     echo json_encode(["status" => "error", "mensaje" => "Acción POST no válida"]);
     $conn->close();
 }

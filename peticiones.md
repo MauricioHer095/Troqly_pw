@@ -147,3 +147,11 @@ Nuevo 30 de Noviembre
 - La API de inicio, panel y perfil ahora manda la lista `imagenes` de cada artículo. No hace falta migración de base.
 - Respaldo: `_respaldo_2026-12-06/*_antes_galeria.*`. CSS/JS a `?v=10`.
 <!-- -- Fin nuevo --------------------------------- -->
+
+<!-- -- Nuevo ------------------------------------- -->
+# Práctica U3-P2: despliegue en la nube (8 de diciembre)
+
+- Revisión de producción sobre https://troqly-gch5.onrender.com: HTTP redirige a HTTPS (301), cookie de sesión `Secure; HttpOnly; SameSite=Lax`, `config.php`, `.env`, `.git`, `.sql` y `.md` dan 403, la API no manda cabeceras CORS (solo la usa el mismo sitio) y los errores no muestran detalles internos.
+- Ajustes: la API responde **400** (antes 200) cuando la acción no existe; Apache en Render manda **HSTS**; `config.php` lee un **`.env`** local si existe (sin pisar las variables de Render/Docker); nuevo **`.env.example`** en la raíz con todas las variables y sin contraseñas.
+- Pendiente conocido (plan gratis): las sesiones viven en el disco temporal de Render y se cierran cuando el servidor se duerme o se vuelve a publicar; los datos no se pierden.
+<!-- -- Fin nuevo --------------------------------- -->
